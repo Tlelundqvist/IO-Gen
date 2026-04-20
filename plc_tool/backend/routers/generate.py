@@ -71,40 +71,13 @@ def _mappings_for_block(gvl_block_id: int, session: Session) -> list[ModbusMappi
     ).all()
 
 
-@router.post("/projects/{project_id}/gvl")
-def generate_gvl(project_id: int, session: SessionDep) -> dict:
-    project = session.get(Project, project_id)
-    if not project:
-        raise HTTPException(status_code=404, detail="Project not found")
-    blocks = session.exec(select(GVLBlock).where(GVLBlock.project_id == project_id)).all()
-    result_blocks = []
-    for block in blocks:
-        signals = session.exec(
-            select(Signal)
-            .where(Signal.gvl_block_id == block.id)
-            .order_by(Signal.sort_order, Signal.id)
-        ).all()
-        derived_addresses = _derived_addresses_for_block(block.id, session)
-        lines = [f"VAR_GLOBAL (* {block.name} *)"]
-        for signal in signals:
-            resolved_address = derived_addresses.get(signal.id, signal.address)
-            address = f" AT {resolved_address}" if resolved_address else ""
-            comment = f" // {signal.description}" if signal.description else ""
-            lines.append(f"    {signal.name}{address} : {signal.plc_data_type};{comment}")
-        lines.append("END_VAR")
-        result_blocks.append({"name": block.name, "code": "\n".join(lines)})
-    return {"project_id": project_id, "blocks": result_blocks}
-
-
-@router.post("/generate/gvl/{gvl_block_id}")
-def generate_gvl_block(gvl_block_id: int, session: SessionDep) -> dict:
-    block = _get_block_or_404(gvl_block_id, session)
+def _render_block(block: GVLBlock, session: Session) -> str:
     signals = session.exec(
         select(Signal)
-        .where(Signal.gvl_block_id == gvl_block_id)
+        .where(Signal.gvl_block_id == block.id)
         .order_by(Signal.sort_order, Signal.id)
     ).all()
-    derived_addresses = _derived_addresses_for_block(gvl_block_id, session)
+    derived_addresses = _derived_addresses_for_block(block.id, session)
     lines = [f"VAR_GLOBAL (* {block.name} *)"]
     for signal in signals:
         resolved_address = derived_addresses.get(signal.id, signal.address)
@@ -112,7 +85,25 @@ def generate_gvl_block(gvl_block_id: int, session: SessionDep) -> dict:
         comment = f" // {signal.description}" if signal.description else ""
         lines.append(f"    {signal.name}{address} : {signal.plc_data_type};{comment}")
     lines.append("END_VAR")
-    return {"gvl_block_id": gvl_block_id, "code": "\n".join(lines)}
+    return "\n".join(lines)
+
+
+@router.post("/projects/{project_id}/gvl")
+def generate_gvl(project_id: int, session: SessionDep) -> dict:
+    project = session.get(Project, project_id)
+    if not project:
+        raise HTTPException(status_code=404, detail="Project not found")
+    blocks = session.exec(select(GVLBlock).where(GVLBlock.project_id == project_id)).all()
+    return {
+        "project_id": project_id,
+        "blocks": [{"name": block.name, "code": _render_block(block, session)} for block in blocks],
+    }
+
+
+@router.post("/generate/gvl/{gvl_block_id}")
+def generate_gvl_block(gvl_block_id: int, session: SessionDep) -> dict:
+    block = _get_block_or_404(gvl_block_id, session)
+    return {"gvl_block_id": gvl_block_id, "code": _render_block(block, session)}
 
 
 def _derived_addresses_for_block(gvl_block_id: int, session: Session) -> dict[int, str]:
@@ -124,7 +115,12 @@ def _derived_addresses_for_block(gvl_block_id: int, session: Session) -> dict[in
     if not cards:
         return {}
     card_by_id = {card.id: card for card in cards}
-    assignments = session.exec(select(ChannelAssignment)).all()
+    card_ids = list(card_by_id.keys())
+    if not card_ids:
+        return {}
+    assignments = session.exec(
+        select(ChannelAssignment).where(ChannelAssignment.card_id.in_(card_ids))  # type: ignore[attr-defined]
+    ).all()
     result: dict[int, str] = {}
     for assignment in assignments:
         card = card_by_id.get(assignment.card_id)

@@ -1,5 +1,6 @@
 from collections.abc import Generator
 
+import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from sqlmodel import Session, SQLModel, create_engine
@@ -10,7 +11,8 @@ from plc_tool.backend.db_models import GVLBlock, Project, Signal
 from plc_tool.backend.routers import generate, gvl
 
 
-def make_client() -> tuple[TestClient, Session]:
+@pytest.fixture()
+def client_session():
     engine = create_engine("sqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool)
     SQLModel.metadata.create_all(engine)
     session = Session(engine)
@@ -22,11 +24,13 @@ def make_client() -> tuple[TestClient, Session]:
     app.dependency_overrides[get_session] = override
     app.include_router(gvl.router, prefix="/api/gvl")
     app.include_router(generate.router, prefix="/api")
-    return TestClient(app), session
+    client = TestClient(app)
+    yield client, session
+    session.close()
 
 
-def test_generate_project_gvl_returns_all_blocks():
-    client, session = make_client()
+def test_generate_project_gvl_returns_all_blocks(client_session):
+    client, session = client_session
     project = Project(name="P1")
     session.add(project)
     session.commit()
@@ -49,14 +53,14 @@ def test_generate_project_gvl_returns_all_blocks():
     assert "GVL_IO" in names
     assert "GVL_COM" in names
     codes = [b["code"] for b in data["blocks"]]
+    assert all("VAR_GLOBAL" in c for c in codes)
+    assert all("END_VAR" in c for c in codes)
     assert any("DI_Start" in c for c in codes)
     assert any("COM_Ready" in c for c in codes)
-    assert any("VAR_GLOBAL" in c for c in codes)
-    assert any("END_VAR" in c for c in codes)
 
 
-def test_generate_project_gvl_empty_project():
-    client, session = make_client()
+def test_generate_project_gvl_empty_project(client_session):
+    client, session = client_session
     project = Project(name="Empty")
     session.add(project)
     session.commit()
@@ -67,8 +71,8 @@ def test_generate_project_gvl_empty_project():
     assert response.json()["blocks"] == []
 
 
-def test_generate_project_gvl_404_unknown_project():
-    client, session = make_client()
+def test_generate_project_gvl_404_unknown_project(client_session):
+    client, session = client_session
 
     response = client.post("/api/projects/9999/gvl")
     assert response.status_code == 404
