@@ -11,7 +11,7 @@ import streamlit as st
 from addressing import WAGO_CARD_SPECS, card_from_type, derive_channel_address
 from generator import render_project
 from mapping import dataframe_to_signals, enhance_mapping_from_values, rows_to_signals, suggest_mapping
-from models import ChannelAssignment, ColumnMapping, GenerationProfile, HardwareCard, Project, Severity, Signal, SignalCategory, SignalType
+from models import ChannelAssignment, ColumnMapping, Direction, GenerationProfile, HardwareCard, Project, Severity, Signal, SignalCategory, SignalType
 from parser import read_tabular_file, read_with_header_row
 from rules import profile_legacy, profile_minimal, profile_wago_standard
 from storage import load_mapping_profiles, load_project, project_from_dict, save_mapping_profile, save_project
