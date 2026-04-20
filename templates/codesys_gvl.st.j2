@@ -1,0 +1,20 @@
+(*
+    Generated global variable list
+    Block   : {{ block.name }}
+    Profile : {{ profile.name }}
+*)
+{{ block.name }}
+VAR_GLOBAL
+{% for role, title in role_sections %}
+{% set variables = block.variables | selectattr("role", "equalto", role) | list %}
+{% if variables %}
+    // {{ title }}
+{% for variable in variables %}
+{% for attribute in variable.attributes %}
+    {{ attribute }}
+{% endfor %}
+    {{ "%-36s"|format(variable.name) }}{% if variable.address %} AT {{ "%-10s"|format(variable.address) }}{% endif %} : {{ "%-8s"|format(variable.data_type) }};{% if variable.comment or variable.normal_state or variable.engineering_unit or variable.role != "primary" or variable.metadata.physical_tag %} //{% endif %}{% if variable.comment %} {{ variable.comment }}{% endif %}{% if profile.emit_nc_no_comments and variable.normal_state in ["NC", "NO"] %} Normal state: {{ variable.normal_state }}{% endif %}{% if variable.role == "raw" %} RAW source{% endif %}{% if variable.role == "engineering" and variable.engineering_unit %} Scaled value [{{ variable.engineering_unit }}]{% endif %}{% if variable.role == "alarm" %} Diagnostic alarm{% endif %}{% if variable.role == "scaling" %} Scaling helper{% endif %}{% if profile.legacy_compatible and variable.metadata.physical_tag %} {{ variable.metadata.physical_tag }}{% endif %}
+{% endfor %}
+{% endif %}
+{% endfor %}
+END_VAR

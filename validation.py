@@ -134,6 +134,13 @@ def validate_hardware(project: Project) -> list[HardwareIssue]:
     return issues
 
 
+def index_hardware_issues(issues: list[HardwareIssue]) -> dict[tuple[str, int | None], list[HardwareIssue]]:
+    indexed: dict[tuple[str, int | None], list[HardwareIssue]] = {}
+    for issue in issues:
+        indexed.setdefault((issue.card_id, issue.channel_index), []).append(issue)
+    return indexed
+
+
 def validation_summary(issues: list[ValidationIssue]) -> dict[str, int]:
     return {
         "errors": sum(1 for issue in issues if issue.severity == Severity.ERROR),

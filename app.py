@@ -1,5 +1,8 @@
 from __future__ import annotations
 
+import json
+import uuid
+from dataclasses import replace
 from io import BytesIO
 
 import pandas as pd
@@ -11,11 +14,18 @@ from mapping import dataframe_to_signals, enhance_mapping_from_values, rows_to_s
 from models import ChannelAssignment, ColumnMapping, GenerationProfile, HardwareCard, Project, Severity, Signal, SignalCategory, SignalType
 from parser import read_tabular_file, read_with_header_row
 from rules import profile_legacy, profile_minimal, profile_wago_standard
-from storage import load_mapping_profiles, load_project, save_mapping_profile, save_project
-from validation import validate_hardware, validate_project, validation_summary
+from storage import load_mapping_profiles, load_project, project_from_dict, save_mapping_profile, save_project
+from validation import index_hardware_issues, validate_hardware, validate_project, validation_summary
 
 
 st.set_page_config(page_title="WAGO GVL Generator", layout="wide")
+
+
+@st.cache_data
+def _cached_hw_issues(project_dict: dict) -> tuple[list, dict]:
+    p = project_from_dict(project_dict)
+    issues = validate_hardware(p)
+    return issues, index_hardware_issues(issues)
 
 
 MODEL_FIELDS = [
@@ -134,6 +144,9 @@ def import_tab() -> None:
         st.rerun()
     if not upload:
         st.info("Upload an IO list to begin. CSV and Excel workbooks are supported.")
+        if st.button("Start with empty project"):
+            project()
+            st.success("Empty project initialized. Use the Hardware and Signals tabs to build manually.")
         return
 
     data = upload.getvalue()
@@ -180,10 +193,20 @@ def signals_tab() -> None:
     st.subheader("Signals")
     if not current.signals:
         st.info("Parse mapped rows first, or add a signal manually.")
+    bulk_col1, bulk_col2 = st.columns([1, 5])
+    with bulk_col1:
+        bulk_count = st.number_input("Blank rows", min_value=1, max_value=100, value=5, step=1, label_visibility="collapsed")
+    with bulk_col2:
+        if st.button(f"Add {int(bulk_count)} blank row(s)"):
+            current.signals.extend(Signal() for _ in range(int(bulk_count)))
+            set_project(current)
+            st.rerun()
     search = st.text_input("Search", "")
     type_filter = st.multiselect("Signal type", [item.value for item in SignalType])
     group_values = sorted({signal.group for signal in current.signals if signal.group})
     group_filter = st.multiselect("Group", group_values)
+    system_values = sorted({signal.system for signal in current.signals if signal.system})
+    system_filter = st.multiselect("System", system_values)
     show_invalid_only = st.checkbox("Show only invalid rows")
     invalid_indexes = {issue.row_index for issue in validate_project(current) if issue.severity == Severity.ERROR and issue.row_index is not None}
     rows = signal_rows(current.signals)
@@ -194,6 +217,8 @@ def signals_tab() -> None:
         filtered = filtered[filtered["signal_type"].isin(type_filter)]
     if group_filter and not filtered.empty:
         filtered = filtered[filtered["group"].isin(group_filter)]
+    if system_filter and not filtered.empty:
+        filtered = filtered[filtered["system"].isin(system_filter)]
     if show_invalid_only and not filtered.empty:
         filtered = filtered[filtered["source_row_index"].isin(invalid_indexes)]
     st.caption(f"Showing {len(filtered)} of {len(rows)} signals")
@@ -204,15 +229,24 @@ def signals_tab() -> None:
         column_config={
             "signal_category": st.column_config.SelectboxColumn("Category", options=[item.value for item in SignalCategory]),
             "signal_type": st.column_config.SelectboxColumn("Signal type", options=[item.value for item in SignalType]),
+            "direction": st.column_config.SelectboxColumn("Direction", options=[item.value for item in Direction]),
+            "normal_state": st.column_config.SelectboxColumn("NC/NO", options=["", "NC", "NO"]),
             "include_in_output": st.column_config.CheckboxColumn("Include"),
             "selected": st.column_config.CheckboxColumn("Select"),
             "raw_enabled": st.column_config.CheckboxColumn("RAW"),
             "scaling_enabled": st.column_config.CheckboxColumn("Scaling"),
             "fault_alarm_enabled": st.column_config.CheckboxColumn("Alarm"),
+            "source_row_index": st.column_config.NumberColumn("Source row", disabled=True),
         },
         key="signals_editor",
     )
     selected_indexes = set(edited[edited["selected"]].index.tolist()) if "selected" in edited.columns and not edited.empty else set()
+    if st.button("Duplicate selected") and selected_indexes:
+        for idx in sorted(selected_indexes):
+            if idx < len(current.signals):
+                current.signals.append(replace(current.signals[idx], id=str(uuid.uuid4())))
+        set_project(current)
+        st.rerun()
     if st.button("Apply table edits"):
         if search or type_filter or group_filter or show_invalid_only:
             merged = rows.copy()
@@ -242,10 +276,38 @@ def signals_tab() -> None:
                         signal.group = group
             set_project(current)
             st.success("Bulk edit applied.")
-    if st.button("Add blank signal"):
-        current.signals.append(Signal(name="NewSignal", plc_data_type="BOOL"))
-        set_project(current)
-        st.rerun()
+    with st.expander("Add signal manually"):
+        with st.form("add_signal_form", clear_on_submit=True):
+            col_a, col_b, col_c = st.columns(3)
+            with col_a:
+                new_name = st.text_input("Name *", value="")
+                new_type = st.selectbox("Signal type", [t.value for t in SignalType])
+                new_category = st.selectbox("Signal category", [c.value for c in SignalCategory])
+            with col_b:
+                new_dtype = st.text_input("PLC data type", value="BOOL")
+                new_address = st.text_input("Address (AT)", value="")
+                new_target_gvl = st.text_input("Target GVL", value="")
+            with col_c:
+                new_desc = st.text_input("Description", value="")
+                new_group = st.text_input("Group", value="")
+            submitted = st.form_submit_button("Add signal")
+        if submitted:
+            if not new_name.strip():
+                st.error("Name is required.")
+            else:
+                current.signals.append(Signal(
+                    name=new_name.strip(),
+                    signal_type=SignalType(new_type),
+                    signal_category=SignalCategory(new_category),
+                    plc_data_type=new_dtype.strip(),
+                    address=new_address.strip(),
+                    description=new_desc.strip(),
+                    group=new_group.strip(),
+                    target_gvl=new_target_gvl.strip(),
+                ))
+                set_project(current)
+                st.success(f"Added signal '{new_name.strip()}'.")
+                st.rerun()
 
 
 def validation_tab() -> None:
@@ -280,15 +342,29 @@ def hardware_tab() -> None:
     with st.expander("Add hardware card", expanded=not bool(current.hardware_cards)):
         col1, col2, col3 = st.columns(3)
         with col1:
-            new_type = st.selectbox("Card type", known_types, key="hw_new_type")
+            new_type = st.selectbox("Card type", known_types + ["— custom —"], key="hw_new_type")
         with col2:
             new_slot = st.number_input("Slot", min_value=0, value=0, step=1, key="hw_new_slot")
         with col3:
             new_rack = st.number_input("Rack", min_value=0, value=0, step=1, key="hw_new_rack")
         new_desc = st.text_input("Description (optional)", key="hw_new_desc")
 
-        ch_count, sig_type = WAGO_CARD_SPECS[new_type]
-        st.caption(f"{ch_count} channels · {sig_type.value}")
+        is_custom = new_type == "— custom —"
+        if is_custom:
+            col_ctype, col_cch, col_csig = st.columns(3)
+            with col_ctype:
+                custom_type_name = st.text_input("Type name", key="hw_custom_type")
+            with col_cch:
+                custom_ch_count = st.number_input("Channel count", min_value=1, value=8, step=1, key="hw_custom_ch")
+            with col_csig:
+                custom_sig_type = st.selectbox("Signal type", [t.value for t in SignalType], key="hw_custom_sig")
+            ch_count, sig_type_val = int(custom_ch_count), custom_sig_type
+            st.caption(f"{ch_count} channels · {sig_type_val}")
+        else:
+            ch_count, sig_type_enum = WAGO_CARD_SPECS[new_type]
+            sig_type_val = sig_type_enum.value
+            custom_type_name = ""
+            st.caption(f"{ch_count} channels · {sig_type_val}")
 
         occupied = {(c.rack, c.slot) for c in current.hardware_cards}
         slot_conflict = (int(new_rack), int(new_slot)) in occupied
@@ -296,7 +372,17 @@ def hardware_tab() -> None:
             st.warning(f"Rack {int(new_rack)} / Slot {int(new_slot)} is already occupied.")
 
         if st.button("Add card", key="hw_add", disabled=slot_conflict):
-            new_card = card_from_type(new_type, int(new_slot), int(new_rack), new_desc)
+            if is_custom:
+                new_card = HardwareCard(
+                    card_type=custom_type_name.strip() or "custom",
+                    slot=int(new_slot),
+                    rack=int(new_rack),
+                    description=new_desc.strip(),
+                    channel_count=ch_count,
+                    signal_type=SignalType(sig_type_val),
+                )
+            else:
+                new_card = card_from_type(new_type, int(new_slot), int(new_rack), new_desc)
             current.hardware_cards = current.hardware_cards + [new_card]
             set_project(current)
             st.rerun()
@@ -328,7 +414,7 @@ def hardware_tab() -> None:
     # ------------------------------------------------------------------
     # Hardware validation summary
     # ------------------------------------------------------------------
-    hw_issues = validate_hardware(current)
+    hw_issues, issues_by_channel = _cached_hw_issues(current.to_dict())
     if hw_issues:
         from models import Severity as _Sev
         n_err = sum(1 for i in hw_issues if i.severity == _Sev.ERROR)
@@ -369,12 +455,6 @@ def hardware_tab() -> None:
         (a.card_id, a.channel_index): a.signal_id
         for a in current.channel_assignments
     }
-
-    # Validation issue lookup: (card_id, channel_index) → list[HardwareIssue]
-    issues_by_channel: dict[tuple[str, int | None], list] = {}
-    for _issue in hw_issues:
-        _key = (_issue.card_id, _issue.channel_index)
-        issues_by_channel.setdefault(_key, []).append(_issue)
 
     # ------------------------------------------------------------------
     # Per-card expanders — render dropdowns, collect pending assignments
@@ -475,6 +555,15 @@ def generate_tab() -> None:
             f"are overridden for this output."
         )
 
+    hw_issues, _ = _cached_hw_issues(current.to_dict())
+    proj_issues = validate_project(current)
+    errors = [i for i in list(hw_issues) + list(proj_issues) if i.severity == Severity.ERROR]
+    if errors:
+        st.error(f"{len(errors)} validation error(s) must be resolved before generating.")
+        for e in errors:
+            st.caption(f"• {e.message}")
+        return
+
     outputs = render_project(current)
     if not outputs:
         st.info("No included signals to generate.")
@@ -496,10 +585,24 @@ def settings_tab() -> None:
     st.subheader("Project settings")
     current.name = st.text_input("Project name", value=current.name)
     current.notes = st.text_area("Notes", value=current.notes)
-    path = st.text_input("Save path", value=f"{current.name.replace(' ', '_')}.json")
-    if st.button("Save project JSON"):
-        save_project(current, path)
-        st.success(f"Saved {path}")
+    set_project(current)
+
+    col_save, col_load = st.columns(2)
+    with col_save:
+        filename = f"{current.name.replace(' ', '_') or 'project'}.json"
+        st.download_button(
+            "Download project JSON",
+            data=json.dumps(current.to_dict(), indent=2, ensure_ascii=False),
+            file_name=filename,
+            mime="application/json",
+        )
+    with col_load:
+        uploaded = st.file_uploader("Load project JSON", type=["json"], key="settings_load_json")
+        if uploaded:
+            set_project(project_from_dict(json.loads(uploaded.read())))
+            st.success("Project loaded.")
+            st.rerun()
+
     st.markdown("**Packaging note**")
     st.write("Package later with PyInstaller: `pyinstaller --noconfirm --onefile --add-data \"templates;templates\" app.py`.")
 

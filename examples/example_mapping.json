@@ -1,0 +1,17 @@
+{
+  "profile_name": "Example IO List",
+  "header_row_index": 0,
+  "source_to_field": {
+    "Tag": "name",
+    "Description": "description",
+    "Type": "plc_data_type",
+    "Signal Type": "signal_type",
+    "Address": "address",
+    "NC/NO": "normal_state",
+    "Group": "group",
+    "Unit": "engineering_unit",
+    "System": "system",
+    "Component": "component",
+    "Signal": "signal"
+  }
+}

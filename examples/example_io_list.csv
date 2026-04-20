@@ -1,0 +1,5 @@
+Tag,Description,Type,Signal Type,Address,NC/NO,Group,Unit,System,Component,Signal
+MotorStart,Motor start command,BOOL,DO,%QX0.0,,Motor,MCC,PlantA,M101,Start
+MotorRunning,Motor running feedback,BOOL,DI,%IX0.0,NO,Motor,,PlantA,M101,Running
+TankLevel,Tank level transmitter,INT,AI,%IW0,,Tank,%,PlantA,TK01,Level
+OperatorReset,Operator reset pushbutton,BOOL,INTERNAL,,,,HMI,,PlantA,HMI,Reset
