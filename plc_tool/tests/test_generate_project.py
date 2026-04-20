@@ -44,6 +44,7 @@ def test_generate_project_gvl_returns_all_blocks():
     data = response.json()
     assert "blocks" in data
     assert len(data["blocks"]) == 2
+    assert data["project_id"] == project.id
     names = [b["name"] for b in data["blocks"]]
     assert "GVL_IO" in names
     assert "GVL_COM" in names
@@ -64,3 +65,10 @@ def test_generate_project_gvl_empty_project():
     response = client.post(f"/api/projects/{project.id}/gvl")
     assert response.status_code == 200
     assert response.json()["blocks"] == []
+
+
+def test_generate_project_gvl_404_unknown_project():
+    client, session = make_client()
+
+    response = client.post("/api/projects/9999/gvl")
+    assert response.status_code == 404
