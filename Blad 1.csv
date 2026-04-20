@@ -1,0 +1,723 @@
+﻿;;"FOR METS INTERNAL 
+USE ONLY";Document name:;;;XXX;;;OK: All tag lengths <100;;No of variables:;;77;DIG;ANA;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;GREEN = TO BE TRANSFERRED TO CODESYS;;;;;;;;;;;;;;;;;;;;;;;
+;;;Revision:;;;REV0;;;;;No of alarms:;;11;15;6;;;Scaling:;;;;;;;;;;;;;;;;Alarm handling;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;1;2;3;4;5;6;7;8;9;10;11;12;13;14;15;16;17;19;20;21;22;23;24;25;27;28;29;30;31;;;;;;;
+System;Component identifer / drawing reference;Signal name;PLC / Distr IO Identifer;PLC Location;IO Card identifier;Channel on Card;Card type;Alarm/Signal Identifier;IO type, AI/AO/DI/DO ->;Signal type / NO/NOC;Variable type (codesys naming);Unit;Global variable list name;Notes;Revision;IO Checked;Minimum value from/to IO (Raw value);Zero value from/to IO (Raw value);Maximum value from/to IO (Raw value);Actual value minimum (used for scaling);Actual value maximum (used for scaling);Gain;Offset;Tank scaling structure name;AnalogScaling FB override;RawValueSensorFail override;RawValueSensorFailMargin override;SensorFailBehavior override;SensorFailDelay override;DeadBand Minimum IO (Raw);DeadBand Zero IO (Raw);DeadBand Max IO (Raw);;Time delay digital alarm;Alarm NO/NC;Limit low 1 (LL);Time delay limit, low 1 (LL);Limit low2 (L);Time delay limit, low 2 (L);Limit high 1 (H);Time delay limit, high 1 (H);Limit high 2 (HH);Time delay limit, high 2 (HH);Sensorfault delay;Alarm group A / B / C;Suppression (as structured text);Alarm need special coding;Special alarm block;Alarm special input (setpoint, rpm etc);Custom alarm text;Block alarm. D-LL-L-H-HH;AnaAlarm to DigAlarm override;Locked alarm no;"Locked alarm no.
+DIGITAL";"Locked alarm no.
+ANALOGUE";"COMMISSIONING TEMP Block alarm. 
+D-LL-L-H-HH";Modbus address or similar;Persistent / retain variable;Functionblock / struct name;Functionblock / struct type;Use short name in function block/struct instead of complete (D+F+G);Blocked for FAT init;Logging available;Component signal number;;Numbering without blanks;Numbering without blanks ALARMS ONLY;Numbering without blanks DIGITAL ALARMS ONLY;Numbering without blanks ANALOGUE ALARMS ONLY;Tag Name untrimmed (HIDDEN, do not use);Tag Name;Tag length (must not exceed 100 characters);Full tag name;Tag Name clear text;Output WAGO VARIABLE FB;Output WAGO GVL;Alarm type;GVL_Alarms;AlarmINIT;alarm handling code (Alarms);Alarm Suppression;GVL_AnalogScaling;Analog scaling BODY;IO Modbus address;Modbus IO Input;Modbus IO Output;AlarmInitFAT;Logging to WAGO;Logging no;Commissioning alarmAssign. Blocks alarms during commissioning.;Modbus external;Short tag name;Job no;Internal BCinpoutData no offset;Start word adress;End word adress;No of channels;Last Chanel on card;PLC AT Address;;
+;;;;;;;;;;;;;;;;;;;;;;"=IFS(
+HÖGER($H4;3)=""404"";"""";
+HÖGER($H4;3)=""495"";"""";
+HÖGER($H4;3)=""652"";"""";
+ELLER(HÖGER($H4;3)=""450"";HÖGER($H4;3)=""451"";HÖGER($H4;3)=""461"");""1/10.0"";
+ELLER(HÖGER($H4;3)=""455"";HÖGER($H4;3)=""553"";HÖGER($H4;3)=""457"";HÖGER($H4;3)=""468"";HÖGER($H4;3)=""496"";HÖGER($H4;3)=""497"";HÖGER($H4;3)=""555"";HÖGER($H4;3)=""597"");""(""&TEXT($V4;""0,0"")&""-""&TEXT($U4;""0,0"")&"")/(""&TEXT($T4;""0,0"")&""-""&TEXT($R4;""0,0"")&"")"";
+SANT;""""
+)";"=IFS(
+ELLER(R4="""";T4="""";U4="""";V4="""");"""";
+SANT;V4-(T4*(V4-U4)/(T4-R4))
+)";;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;"=OM($C4<>"""";MAX($BO$3:$BO3)+1;"""")";"=
+IFS(
+$BB4<>"""";$BB4;
+SANT;OM($BZ4<>"""";MAX($BP$3:$BP3)+1;"""")
+)";"=
+IFS(
+$BC4<>"""";$BC4;
+$BZ4=""DIG"";MAX($BQ$3:$BQ3)+1;
+SANT;""""
+)";"=
+IFS(
+$BD4<>"""";$BD4;
+$BZ4=""ANA"";MAX($BR$3:$BR3)+1;
+SANT;""""
+)";"=IFS(
+$C4="""";"""";
+$N4="""";"""";
+
+OMFEL(SÖK(""spare"";$C4)<>0;FALSKT);
+BYT.UT(BYT.UT(BYT.UT(BYT.UT(BYT.UT(BYT.UT(BYT.UT(BYT.UT(BYT.UT(BYT.UT(BYT.UT(BYT.UT(BYT.UT(BYT.UT(BYT.UT(BYT.UT(BYT.UT(BYT.UT(BYT.UT(BYT.UT(RENSA($A4&""_""&$B4&""_""&$C4&""_""&$D4&""_""&$F4&""_""&$G4);""?"";"""");"" "";""_"");""("";""_"");""%"";""Percent"");"")"";""_"");""ö"";""o"");""ä"";""a"");""å"";""a"");""."";"""");""/"";""_"");""-"";""_"");"","";"""");"":"";""_"");""___"";""_"");""__"";""_"");""#"";""_"");""&"";""_"");""___"";""_"");""__"";""_"");""_:"";"""");
+
+ELLER($BJ4=""Yes"";$BH4=BYT.UT(BYT.UT(BYT.UT(BYT.UT(BYT.UT(BYT.UT(BYT.UT(BYT.UT(BYT.UT(BYT.UT(BYT.UT(BYT.UT(BYT.UT(BYT.UT(BYT.UT(BYT.UT(BYT.UT(BYT.UT(BYT.UT(BYT.UT(RENSA($A4&""_""&$B4);""?"";"""");"" "";""_"");""("";""_"");""%"";""Percent"");"")"";""_"");""ö"";""o"");""ä"";""a"");""å"";""a"");""."";"""");""/"";""_"");""-"";""_"");"","";"""");"":"";""_"");""___"";""_"");""__"";""_"");""#"";""_"");""&"";""_"");""___"";""_"");""__"";""_"");""_:"";""""));
+OM($BH4<>"""";$BH4;BYT.UT(BYT.UT(BYT.UT(BYT.UT(BYT.UT(BYT.UT(BYT.UT(BYT.UT(BYT.UT(BYT.UT(BYT.UT(BYT.UT(BYT.UT(BYT.UT(BYT.UT(BYT.UT(BYT.UT(BYT.UT(BYT.UT(BYT.UT(RENSA($A4&""_""&$B4);""?"";"""");"" "";""_"");""("";""_"");""%"";""Percent"");"")"";""_"");""ö"";""o"");""ä"";""a"");""å"";""a"");""."";"""");""/"";""_"");""-"";""_"");"","";"""");"":"";""_"");""___"";""_"");""__"";""_"");""#"";""_"");""&"";""_"");""___"";""_"");""__"";""_"");""_:"";""""))&"".""&BYT.UT(BYT.UT(BYT.UT(BYT.UT(BYT.UT(BYT.UT(BYT.UT(BYT.UT(BYT.UT(BYT.UT(BYT.UT(BYT.UT(BYT.UT(BYT.UT(BYT.UT(BYT.UT(BYT.UT(BYT.UT(BYT.UT(BYT.UT(RENSA($C4);""?"";"""");"" "";""_"");""("";""_"");""%"";""Percent"");"")"";""_"");""ö"";""o"");""ä"";""a"");""å"";""a"");""."";"""");""/"";""_"");""-"";""_"");"","";"""");"":"";""_"");""___"";""_"");""__"";""_"");""#"";""_"");""&"";""_"");""___"";""_"");""__"";""_"");""_:"";"""");
+
+SANT;
+OM($BH4<>"""";$BH4&""."";"""")&BYT.UT(BYT.UT(BYT.UT(BYT.UT(BYT.UT(BYT.UT(BYT.UT(BYT.UT(BYT.UT(BYT.UT(BYT.UT(BYT.UT(BYT.UT(BYT.UT(BYT.UT(BYT.UT(BYT.UT(BYT.UT(BYT.UT(BYT.UT(RENSA($A4&""_""&$B4&""_""&$C4);""?"";"""");"" "";""_"");""("";""_"");""%"";""Percent"");"")"";""_"");""ö"";""o"");""ä"";""a"");""å"";""a"");""."";"""");""/"";""_"");""-"";""_"");"","";"""");"":"";""_"");""___"";""_"");""__"";""_"");""#"";""_"");""&"";""_"");""___"";""_"");""__"";""_"");""_:"";"""")
+)";"=IFS(
+$BS4="""";"""";
+OCH(HÖGER($BS4;1)=""_"";VÄNSTER($BS4;1)=""_"");EXTEXT($BS4;2;LÄNGD($BS4)-1);
+HÖGER($BS4;1)=""_"";VÄNSTER($BS4;LÄNGD($BS4)-1);
+VÄNSTER($BS4;1)=""_"";HÖGER($BS4;LÄNGD($BS4)-1);
+SANT;$BS4
+)";"=LÄNGD($BT4)+LÄNGD(""ALARM000__ALARMSum"")";"=IFS($N4=""strStartStopmodes"";BYT.UT($N4;""strStartstopmodes"";""GVL_Settings"")&"".""&$BT4;
+$N4<>""strStartStopmodes"";BYT.UT($N4;""strSettings"";""GVL_Settings.Settings"")&"".""&$BT4
+)";"=IFS(
+$C4="""";"""";
+$N4="""";"""";
+SANT;RENSA($A4&"" ""&$B4&"": ""&$C4)
+)";"=IFS(
+ELLER($C4="""";$BT4="""");"""";
+ELLER($L4=""WORD"";$L4=""INT"");$BT4&"": ""&""REAL""&"";"";
+SANT;$BT4&"": ""&$L4&"";""
+)";"=
+IFS(
+$BH4<>"""";"""";
+OCH(HÖGER($H4;3)=""495"";$N4=""GVL_Physical"");"""";
+$L4="""";""//TBD"";
+SANT;
+OM($BG4<>"""";""END_VAR VAR_GLOBAL ""&$BG4&"" "";"""")&
+IFS(
+ELLER($C4="""";$BT4="""";$N4="""");"""";
+ELLER($L4=""WORD"";$L4=""INT"");$BT4&"": ""&OM($N4=""GVL_Physical"";""REAL"";$L4)&""; ""&OM($N4=""GVL_Physical"";""(*""&$D4&""_""&$F4&"".""&$G4&""*)"";"""")&""          ""&OM($N4=""GVL_Physical"";""{attribute 'symbol' := 'none'}""&$BT4&""_RAW""&OM($CV4<>"""";"" AT ""&$CV4;)&"": ""&""INT""&""; ""&OM($N4=""GVL_Physical"";""(*""&$D4&""_""&$F4&"".""&$G4&""*)"";"""")&""          ""&$BT4&""_SensorFaultAlarm: BOOL;"";"""")&OM($Y4<>"""";""   ""&$BT4&""_m3: REAL;""&""          ""&$BT4&""_cm: REAL;"";"""");
+SANT;$BT4&OM($CV4<>"""";"" AT ""&$CV4;)&"": ""&$L4&"";""&IFS($N4=""GVL_Physical"";"" //""&$J4&"" ""&$D4&""_""&$F4&"".""&$G4;SANT;"""")&IFS(OCH($K4=""NC"";$N4=""GVL_Physical"");"" NC (inverted) signal. Physical LOW = PLC TRUE."";OCH($K4=""NO"";$N4=""GVL_Physical"");"" NO (normal) signal. Physical HIGH = PLC TRUE."";SANT;"""")
+)&
+OM($BG4<>"""";"" END_VAR VAR_GLOBAL"";"""")
+)";"=IFS(
+OCH(OMFEL(HITTA(""A"";$I4);0)=0;$BB4="""");"""";
+OCH(ELLER(OMFEL(HITTA(""A"";$I4);0)<>0;$BB4<>"""");ELLER($L4=""BOOL"";$L4=""BIT"";$BA4<>""""));""DIG"";
+OCH(ELLER(OMFEL(HITTA(""A"";$I4);0)<>0;$BB4<>"""");$L4<>""BOOL"");""ANA""
+)";"=IFS(
+$BZ4="""";"""";
+$AW4<>"""";""Alarm""&TEXT($BP4;""000"")&""_""&BYT.UT($BT4;""."";""_"")&"": ""&$AW4&"";"";
+$BZ4=""DIG"";""Alarm""&TEXT($BP4;""000"")&""_""&BYT.UT(BYT.UT(BYT.UT($BT4;""."";""_"");""["";"""");""]"";"""")&"": FB_AlarmDigital;"";
+$BZ4=""ANA"";""Alarm""&TEXT($BP4;""000"")&""_""&BYT.UT(BYT.UT(BYT.UT($BT4;""."";""_"");""["";"""");""]"";"""")&"": FB_AlarmAnalogue;""
+)";"=IFS(
+$BZ4="""";"""";
+$BZ4=""DIG"";""METS_Lib.AlarmSettings.AssignSettingsDig(GVL_AlarmSettings.FactoryAlarmSettingsDigital[""&$BQ4&""],""&$BP4&"",""&OM(HÖGER($AZ4;1)=""1"";""TRUE"";""FALSE"")&"",""&IFS(OCH(ELLER($AJ4=0;$AJ4="""");$K4=""NO"");""TRUE"";OCH(ELLER($AJ4=0;$AJ4="""");$K4=""NC"";$N4=""GVL_Physical"");""TRUE"";OCH(ELLER($AJ4=0;$AJ4="""");$K4=""NC"");""FALSE"";$AJ4=""NO"";""TRUE"";$AJ4=""NC"";""FALSE"";SANT;""TRUE"")&"",""&IFS($AI4=0;""0"";$AI4="""";""0"";SANT;$AI4)&"",""&IFS($AT4=""A"";""0"";$AT4=""B"";""1"";$AT4=""C"";""2"";$AT4=0;""0"";$AT4="""";""0"";SANT;""0"")&""); //""&$BW4;
+
+$BZ4=""ANA"";""METS_Lib.AlarmSettings.AssignSettingsAna(GVL_AlarmSettings.FactoryAlarmSettingsAnalogue[""&$BR4&""],""&$BP4&"",""&
+IFS(OCH(EXTEXT($AZ4;5;1)=""1"";LÄNGD($AZ4)>=2);""TRUE"";$AK4=0;""TRUE"";$AK4="""";""TRUE"";SANT;""FALSE"")&"",""&IFS($AK4=0;""0"";$AK4="""";""0"";SANT;BYT.UT($AK4;"","";"".""))&"",""&IFS($AL4=0;""0"";$AL4="""";""0"";SANT;BYT.UT($AL4;"","";"".""))&"",""&
+IFS(OCH(EXTEXT($AZ4;4;1)=""1"";LÄNGD($AZ4)>=3);""TRUE"";$AM4=0;""TRUE"";$AM4="""";""TRUE"";SANT;""FALSE"")&"",""&IFS($AM4=0;""0"";$AM4="""";""0"";SANT;BYT.UT($AM4;"","";"".""))&"",""&IFS($AN4=0;""0"";$AN4="""";""0"";SANT;BYT.UT($AN4;"","";"".""))&"",""&
+IFS(OCH(EXTEXT($AZ4;3;1)=""1"";LÄNGD($AZ4)>=4);""TRUE"";$AO4=0;""TRUE"";$AO4="""";""TRUE"";SANT;""FALSE"")&"",""&IFS($AO4=0;""0"";$AO4="""";""0"";SANT;BYT.UT($AO4;"","";"".""))&"",""&IFS($AP4=0;""0"";$AP4="""";""0"";SANT;BYT.UT($AP4;"","";"".""))&"",""&
+IFS(OCH(EXTEXT($AZ4;2;1)=""1"";LÄNGD($AZ4)>=5);""TRUE"";$AQ4=0;""TRUE"";$AQ4="""";""TRUE"";SANT;""FALSE"")&"",""&IFS($AQ4=0;""0"";$AQ4="""";""0"";SANT;BYT.UT($AQ4;"","";"".""))&"",""&IFS($AR4=0;""0"";$AR4="""";""0"";SANT;BYT.UT($AR4;"","";"".""))&"",""&
+""""&OM(OCH(VÄNSTER($AZ4;1)=""1"";LÄNGD($AZ4)>=6);""TRUE"";""FALSE"")&"",0,""&
+
+OM(OMFEL(SÖK(""LL"";$I4);FALSKT);""FALSE"";""TRUE"")&"",""&OM(ELLER(OMFEL(SÖK(""LLL"";$I4);FALSKT);OCH(OMFEL(SÖK(""L"";$I4);FALSKT);ICKE(OMFEL(SÖK(""LL"";$I4);FALSKT));ICKE(OMFEL(SÖK(""LLL"";$I4);FALSKT))));""FALSE"";""TRUE"")&"",""&OM(ELLER(OMFEL(SÖK(""HHH"";$I4);FALSKT);OCH(OMFEL(SÖK(""H"";$I4);FALSKT);ICKE(OMFEL(SÖK(""HH"";$I4);FALSKT));ICKE(OMFEL(SÖK(""HHH"";$I4);FALSKT))));""FALSE"";""TRUE"")&"",""&OM(OMFEL(SÖK(""HH"";$I4);FALSKT);""FALSE"";""TRUE"")&"",""&OM($N4=""GVL_Physical"";""FALSE"";""TRUE"")&"",""&
+
+IFS($M4<>"""";""eUnit.""&
+IFS(
+HÖGER($M4;1)=""%"";""Percent"";
+$M4=""°"";""Degrees"";
+$M4=""°C"";""DegreesC"";
+$M4=""A"";""Ampere"";
+$M4=""A DC"";""AmpereDC"";
+HÖGER($M4;3)=""Bar"";""Bar"";
+$M4=""h"";""Hours"";
+$M4=""Hz"";""Hz"";
+$M4=""Knots"";""Knots"";
+$M4=""kW"";""kW"";
+$M4=""kVA"";""kVA"";
+$M4=""kVAh"";""kVAh"";
+$M4=""kVAr"";""kVAr"";
+$M4=""kVArh"";""kVArh"";
+$M4=""kWh"";""kWh"";
+$M4=""L/h"";""Lh"";
+$M4=""Nm"";""Nm"";
+$M4=""RPM"";""RPM"";
+$M4=""V"";""Volts"";
+$M4=""V AC"";""VoltsAC"";
+$M4=""V DC"";""VoltsDC"";
+HÖGER($M4;3)=""VDC"";""VoltsDC"";
+$M4=""mm"";""mm"";
+$M4=""ISO 4406:1999"";""ISO_4406_1999"";
+SANT;$M4
+);
+SANT;""eUnit.None"")
+&""); //""&$BW4&"" (""&OM($I4<>"""";$I4;"""")&"")""
+)";"=IFS(
+$BZ4="""";"""";
+
+$BZ4=""DIG"";""GVL_Alarms.Alarm""&TEXT($BP4;""000"")&""_""&BYT.UT(BYT.UT(BYT.UT($BT4;""."";""_"");""["";"""");""]"";"""")&""(Input:=""&$BV4&OM($BA4<>"""";"" ""&$BA4;"""")&"",AlarmSettings:=GVL_AlarmSettings.AlarmSettingsDigital[""&$BQ4&""],AlarmDigNo:=""&$BQ4&OM(OCH($AW4=""FB_Alarm_FollowSetpoint"";$AX4<>"""");"",SetpointPos:=""&$AX4;"""")&OM(OCH($AW4=""FB_AlarmAnalogue_LubrPress"";$AX4<>"""");"",RPM:=""&$AX4;"""")&"");"";
+
+$BZ4=""ANA"";""GVL_Alarms.Alarm""&TEXT($BP4;""000"")&""_""&BYT.UT(BYT.UT(BYT.UT($BT4;""."";""_"");""["";"""");""]"";"""")&""(Input:=""&IFS($L4=""UDINT"";""UDINT_TO_REAL("";SANT;"""")&$BV4&IFS($L4=""UDINT"";"")"";SANT;"""")&"",AlarmSettings:=GVL_AlarmSettings.AlarmSettingsAnalogue[""&$BR4&""],AlarmAnaNo:=""&$BR4&OM($N4=""GVL_Physical"";"",SensorFault:=""&$N4&"".""&$BT4&""_SensorFaultAlarm"";"""")&"");""
+)";"=IFS(
+$AU4="""";"""";
+SANT;""GVL_Alarms.Alarm""&TEXT($BP4;""000"")&""_""&BYT.UT(BYT.UT(BYT.UT($BT4;""."";""_"");""["";"""");""]"";"""")&"".Suppression := ""&$AU4&"";""
+)";"=IFS(
+OCH($L4<>""INT"";$L4<>""WORD"";$L4<>""REAL"");"""";
+$N4<>""GVL_Physical"";"""";
+$H4="""";"""";
+HÖGER($H4;3)=""652"";"""";
+HÖGER($H4;3)=""495"";"""";
+
+OCH(ELLER($L4=""INT"";$L4=""WORD"";$L4=""REAL"");$J4=""AI"";$Y4<>"""");""FB_TankLevel_""&$BO4&"": FB_TankLevel; //""&$BW4;
+
+OCH(ELLER($L4=""INT"";$L4=""WORD"";$L4=""REAL"");$J4=""AI"";$S4<>"""");BYT.UT(""FB_AnalogueLeverIn_""&$BO4&"": ""&OM($Z4<>"""";$Z4;""FB_AnalogueIn_DeadBand_rev3"")&OM(ELLER($AA4<>"""";$AB4<>"""";$AC4<>"""";$AD4<>"""");"" := ("";"""")&OM($AA4<>"""";""RawValueSensorFailBehavior:=""&$AA4;""RawValueSensorFailBehavior:=eSensorFailBehavior.GoToZero"")&OM($AB4<>"""";"",RawValueSensorFailMargin:=""&$AB4;"""")&OM($AC4<>"""";"",SensorFailBehavior:=""&$AC4;"""")&OM($AD4<>"""";"",SensorFailDelay:=""&$AD4;"""")&OM($AE4<>"""";"",DeadBand_Min:=""&$AE4;"""")&OM($AF4<>"""";"",DeadBand_Zero_to_Pos:=""&$AF4;"""")&OM($AF4<>"""";"",DeadBand_Zero_to_Neg:=""&$AF4;"""")&OM($AG4<>"""";"",DeadBand_Max:=""&$AG4;"""")&OM(ELLER($AA4<>"""";$AB4<>"""";$AC4<>"""";$AD4<>"""";$AE4<>"""";$AF4<>"""";$AG4<>"""");"")"";"""")&""; //""&$BW4;""(,"";""("");
+
+OCH(ELLER($L4=""INT"";$L4=""WORD"";$L4=""REAL"");$J4=""AI"");BYT.UT(""FB_AnalogueIn_""&$BO4&"": ""&OM($Z4<>"""";$Z4;""FB_AnalogueIn"")&OM(ELLER($AA4<>"""";$AB4<>"""";$AC4<>"""";$AD4<>"""");"" := ("";"""")&OM($AA4<>"""";""RawValueSensorFailBehavior:=""&$AA4;"""")&OM($AB4<>"""";"",RawValueSensorFailMargin:=""&$AB4;"""")&OM($AC4<>"""";"",SensorFailBehavior:=""&$AC4;"""")&OM($AD4<>"""";"",SensorFailDelay:=""&$AD4;"""")&OM(ELLER($AA4<>"""";$AB4<>"""";$AC4<>"""";$AD4<>"""");"")"";"""")&""; //""&$BW4;""(,"";""("");
+
+OCH(ELLER($L4=""INT"";$L4=""WORD"";$L4=""REAL"");$J4=""AO"");""FB_AnalogueOut_""&$BO4&"": ""&OM($Z4<>"""";$Z4;""FB_AnalogueOut"")&""; //""&$BW4
+)";"=IFS(
+OCH($L4<>""INT"";$L4<>""WORD"";$L4<>""REAL"");"""";
+$N4<>""GVL_Physical"";"""";
+$H4="""";"""";
+HÖGER($H4;3)=""652"";"""";
+HÖGER($H4;3)=""495"";"""";
+
+OCH(ELLER($L4=""INT"";$L4=""WORD"";$L4=""REAL"");$J4=""AI"";$Y4<>"""");""GVL_AnalogScaling.FB_TankLevel_""&$BO4&""(RawInput:=GVL_Physical.""&$BT4&""_RAW,AnalogueType:='""&HÖGER($H4;3)&""',Gain:=""&BYT.UT($W4;"","";""."")&"",Offset:=""&BYT.UT($X4;"","";""."")&"",FilterTime:=2000""&"",RawLimitLow:=""&BYT.UT($R4;"","";""."")&"",RawLimitHigh:=""&BYT.UT($T4;"","";""."")&"",OutputLimitLow:=""&BYT.UT($U4;"","";""."")&"",OutputLimitHigh:=""&BYT.UT($V4;"","";""."")&"",SensorFailure=>GVL_Physical.""&$BT4&""_SensorFaultAlarm,Output=>GVL_Physical.""&$BT4&"",TankPoints:=GVL_Settings.Settings.TankScaling.""&$Y4&"",ScaledValue_m3=>GVL_Physical.""&$BT4&""_m3,ScaledValue_cm=>GVL_Physical.""&$BT4&""_cm);"";
+
+OCH(ELLER($L4=""INT"";$L4=""WORD"";$L4=""REAL"");$J4=""AI"";$S4<>"""");""GVL_AnalogScaling.FB_AnalogueLeverIn_""&$BO4&""(RawInput:=GVL_Physical.""&$BT4&""_RAW,AnalogueType:='""&HÖGER($H4;3)&""',Gain:=""&BYT.UT($W4;"","";""."")&"",Offset:=""&BYT.UT($X4;"","";""."")&"",FilterTime:=0""&"",RawLimitLow:=""&AVRUNDA.UPPÅT(BYT.UT($R4;"","";""."");0)&"",RawValueZero:=""&BYT.UT($S4;"","";""."")&"",RawLimitHigh:=""&AVRUNDA.NEDÅT(BYT.UT($T4;"","";""."");0)&"",OutputLimitLow:=""&BYT.UT($U4;"","";""."")&"",OutputLimitHigh:=""&BYT.UT($V4;"","";""."")&"",SensorFailure=>GVL_Physical.""&$BT4&""_SensorFaultAlarm,Output=>GVL_Physical.""&$BT4&IFS(OCH($H4=""750-451"";ÄRTAL(SÖK(""pot"";$K4)));"",SensorType:=eAnalogInSensorType.Resistance_5kOhm"";SANT;"""")&"");"";
+
+OCH(ELLER($L4=""INT"";$L4=""WORD"";$L4=""REAL"");$J4=""AI"");""GVL_AnalogScaling.FB_AnalogueIn_""&$BO4&""(RawInput:=GVL_Physical.""&$BT4&""_RAW,AnalogueType:='""&HÖGER($H4;3)&""',Gain:=""&BYT.UT($W4;"","";""."")&"",Offset:=""&BYT.UT($X4;"","";""."")&"",FilterTime:=0""&"",RawLimitLow:=""&AVRUNDA.UPPÅT(BYT.UT($R4;"","";""."");0)&"",RawLimitHigh:=""&AVRUNDA.NEDÅT(BYT.UT($T4;"","";""."");0)&"",OutputLimitLow:=""&BYT.UT($U4;"","";""."")&"",OutputLimitHigh:=""&BYT.UT($V4;"","";""."")&"",SensorFailure=>GVL_Physical.""&$BT4&""_SensorFaultAlarm,Output=>GVL_Physical.""&$BT4&IFS(OCH($H4=""750-451"";ÄRTAL(SÖK(""pot"";$K4)));"",SensorType:=eAnalogInSensorType.Resistance_5kOhm"";SANT;"""")&"");"";
+
+OCH(ELLER($L4=""INT"";$L4=""WORD"";$L4=""REAL"");$J4=""AO"");""GVL_AnalogScaling.FB_AnalogueOut_""&$BO4&""(Input:=GVL_Physical.""&$BT4&"",AnalogueType:='""&HÖGER($H4;3)&""',Minimum:=""&$U4&"",Maximum:=""&$V4&"",Gain:=""&BYT.UT($W4;"","";""."")&"",Offset:=""&BYT.UT($X4;"","";""."")&"",OutputRAW=>GVL_Physical.""&$BT4&""_RAW);""
+)";"=
+OMFEL(
+IFS(
+$N4<>""GVL_Physical"";"""";
+(LETARAD(D4&""_""&F4;'[25424-852-61 Internal IO-list.xlsx]Card Offsets'!$F$3:$S$203;14;FALSKT)=""Yes"");"""";
+OCH($N4=""GVL_Physical"";ELLER(HÖGER($H4;3)=""495"";HÖGER($H4;3)=""652""));""//Placeholder"";
+
+$J4=""AI"";""[""&LETARAD('[25424-852-61 Internal IO-list.xlsx]Internal IO-list'!$D4&""_""&'[25424-852-61 Internal IO-list.xlsx]Internal IO-list'!$F4;'[25424-852-61 Internal IO-list.xlsx]Card Offsets'!$F$3:$R$175;'[25424-852-61 Internal IO-list.xlsx]Card Offsets'!$Q$1;FALSKT)+$G4-1&""]"";
+$J4=""AO"";""[""&LETARAD('[25424-852-61 Internal IO-list.xlsx]Internal IO-list'!$D4&""_""&'[25424-852-61 Internal IO-list.xlsx]Internal IO-list'!$F4;'[25424-852-61 Internal IO-list.xlsx]Card Offsets'!$F$3:$R$175;'[25424-852-61 Internal IO-list.xlsx]Card Offsets'!$R$1;FALSKT)+$G4-1&""]"";
+
+OCH((D4&""_""&F4)=LETARAD(D4&""_""&F4;'[25424-852-61 Internal IO-list.xlsx]Card Offsets'!$F$3:$S$203;1;FALSKT);J4=""DI"";(CR4=CS4);
+(CT4+G4<17)
+);""[""&CR4&""].""&G4+(CU4-CT4);
+
+OCH((D4&""_""&F4)=LETARAD(D4&""_""&F4;'[25424-852-61 Internal IO-list.xlsx]Card Offsets'!$F$3:$S$203;1;FALSKT);J4=""DI"";(CR4<>CS4);
+(CU4+G4<16)
+);""[""&CR4&""].""&G4+(CT4-CU4-2);
+
+OCH((D4&""_""&F4)=LETARAD(D4&""_""&F4;'[25424-852-61 Internal IO-list.xlsx]Card Offsets'!$F$3:$S$203;1;FALSKT);J4=""DI"";(CR4<>CS4);
+(CU4+G4>=16)
+);""[""&CS4&""].""&G4-CU4-2;
+
+
+OCH((D4&""_""&F4)=LETARAD(D4&""_""&F4;'[25424-852-61 Internal IO-list.xlsx]Card Offsets'!$F$3:$S$203;1;FALSKT);J4=""DO"";(CR4=CS4);
+(CT4+G4<17)
+);""[""&CR4&""].""&G4+(CU4-CT4);
+
+OCH((D4&""_""&F4)=LETARAD(D4&""_""&F4;'[25424-852-61 Internal IO-list.xlsx]Card Offsets'!$F$3:$S$203;1;FALSKT);J4=""DO"";(CR4<>CS4);
+(CU4+G4<16)
+);""[""&CR4&""].""&G4+(CT4-CU4-2);
+
+OCH((D4&""_""&F4)=LETARAD(D4&""_""&F4;'[25424-852-61 Internal IO-list.xlsx]Card Offsets'!$F$3:$S$203;1;FALSKT);J4=""DO"";(CR4<>CS4);
+(CU4+G4>=16)
+);""[""&CS4&""].""&G4-CU4-2;
+
+
+$J4=""DI"";""[""&LETARAD('[25424-852-61 Internal IO-list.xlsx]Internal IO-list'!$D4&""_""&'[25424-852-61 Internal IO-list.xlsx]Internal IO-list'!$F4;'[25424-852-61 Internal IO-list.xlsx]Card Offsets'!$F$3:$R$175;'[25424-852-61 Internal IO-list.xlsx]Card Offsets'!$Q$1;FALSKT)&""].""&LETARAD('[25424-852-61 Internal IO-list.xlsx]Internal IO-list'!$D4&""_""&'[25424-852-61 Internal IO-list.xlsx]Internal IO-list'!$F4;'[25424-852-61 Internal IO-list.xlsx]Card Offsets'!$F$3:$N$175;'[25424-852-61 Internal IO-list.xlsx]Card Offsets'!$G$1;FALSKT)+$G4-1;
+$J4=""DO"";""[""&LETARAD('[25424-852-61 Internal IO-list.xlsx]Internal IO-list'!$D4&""_""&'[25424-852-61 Internal IO-list.xlsx]Internal IO-list'!$F4;'[25424-852-61 Internal IO-list.xlsx]Card Offsets'!$F$3:$R$175;'[25424-852-61 Internal IO-list.xlsx]Card Offsets'!$R$1;FALSKT)&""].""&LETARAD('[25424-852-61 Internal IO-list.xlsx]Internal IO-list'!$D4&""_""&'[25424-852-61 Internal IO-list.xlsx]Internal IO-list'!$F4;'[25424-852-61 Internal IO-list.xlsx]Card Offsets'!$F$3:$N$175;'[25424-852-61 Internal IO-list.xlsx]Card Offsets'!$I$1;FALSKT)+$G4-1
+
+);
+""//TBD""
+)";"=IFS(
+$N4<>""GVL_Physical"";"""";
+OCH($J4<>""AI"";$J4<>""DI"");"""";
+(LETARAD(D4&""_""&F4;'[25424-852-61 Internal IO-list.xlsx]Card Offsets'!$F$3:$S$203;14;FALSKT)=""Yes"");"""";
+VÄNSTER($CG4;2)=""//"";$CG4;
+$L4=""BOOL"";$N4&"".""&$BT4&"" := ""&OM($K4=""NC"";""NOT"";"""")&"" BCInputData""&$CG4&"";"";
+OCH((D4&""_""&F4)=LETARAD(D4&""_""&F4;'[25424-852-61 Internal IO-list.xlsx]Card Offsets'!$F$3:$S$203;1;FALSKT);J4=""DI"";(CR4=CS4);
+(CT4+G4<17)
+);""%IX""&CS4&"".""&G4-1;
+
+OCH((D4&""_""&F4)=LETARAD(D4&""_""&F4;'[25424-852-61 Internal IO-list.xlsx]Card Offsets'!$F$3:$S$203;1;FALSKT);J4=""DI"";(CR4<>CS4);
+(CT4+G4>16);HÖGER($H4;3)=""404""
+);""%IX""&CS4*2&"".""&G4+CT4-17;
+
+
+HÖGER($H4;3)=""404"";""Pack2Words_to_mem(pDest:=ADR(""&$N4&"".""&$BT4&""),w1:=BCInputData""&$CG4&"",w2:=BCInputData[""&EXTEXT($CG4;2;LÄNGD($CG4)-2)+1&""]);"";
+$L4<>""WORD"";$N4&"".""&$BT4&""_RAW := WORD_TO_""&$L4&""(BCInputData""&$CG4&"");""
+)";"=IFS(
+$N4<>""GVL_Physical"";"""";
+OCH($J4<>""AO"";$J4<>""DO"");"""";
+(LETARAD(D4&""_""&F4;'[25424-852-61 Internal IO-list.xlsx]Card Offsets'!$F$3:$S$203;14;FALSKT)=""Yes"");"""";
+VÄNSTER($CG4;2)=""//"";$CG4;
+$L4=""BOOL"";""BCOutputData""&$CG4&"" := ""&$N4&"".""&$BT4&"";"";
+$L4<>""WORD"";""BCOutputData""&$CG4&"" := ""&$L4&""_TO_WORD(""&$N4&"".""&$BT4&""_RAW);""
+)";"=IFS(
+$BZ4="""";"""";
+ELLER($L4=""BIT"";$L4=""BOOL"";$BZ4=""DIG"");""METS_Lib.AlarmSettings.AssignSettingsDig(GVL_AlarmSettings.FactoryAlarmSettingsDigital[""&$BQ4&""],""&$BP4&"",""&OM(ELLER($BK4=""Yes"";HÖGER($AZ4;1)=""1"");""TRUE"";""FALSE"")&"",""&IFS(OCH(ELLER($AJ4=0;$AJ4="""");$K4=""NO"");""TRUE"";OCH(ELLER($AJ4=0;$AJ4="""");$K4=""NC"";$N4=""GVL_Physical"");""TRUE"";OCH(ELLER($AJ4=0;$AJ4="""");$K4=""NC"");""FALSE"";$AJ4=""NO"";""TRUE"";$AJ4=""NC"";""FALSE"";SANT;""TRUE"")&"",""&IFS($AI4=0;""0"";$AI4="""";""0"";SANT;$AI4)&"",""&IFS($AT4=""A"";""0"";$AT4=""B"";""1"";$AT4=""C"";""2"";$AT4=0;""0"";$AT4="""";""0"";SANT;""0"")&""); //""&$BW4;
+
+$BZ4=""ANA"";""METS_Lib.AlarmSettings.AssignSettingsAna(GVL_AlarmSettings.FactoryAlarmSettingsAnalogue[""&$BR4&""],""&$BP4&"",""&
+IFS(ELLER($BK4=""Yes"";OCH(EXTEXT($AZ4;5;1)=""1"";LÄNGD($AZ4)>=2));""TRUE"";$AK4=0;""TRUE"";$AK4="""";""TRUE"";SANT;""FALSE"")&"",""&IFS($AK4=0;""0"";$AK4="""";""0"";SANT;BYT.UT($AK4;"","";"".""))&"",""&IFS($AL4=0;""0"";$AL4="""";""0"";SANT;BYT.UT($AL4;"","";"".""))&"",""&
+IFS(ELLER($BK4=""Yes"";OCH(EXTEXT($AZ4;4;1)=""1"";LÄNGD($AZ4)>=3));""TRUE"";$AM4=0;""TRUE"";$AM4="""";""TRUE"";SANT;""FALSE"")&"",""&IFS($AM4=0;""0"";$AM4="""";""0"";SANT;BYT.UT($AM4;"","";"".""))&"",""&IFS($AN4=0;""0"";$AN4="""";""0"";SANT;BYT.UT($AN4;"","";"".""))&"",""&
+IFS(ELLER($BK4=""Yes"";OCH(EXTEXT($AZ4;3;1)=""1"";LÄNGD($AZ4)>=4));""TRUE"";$AO4=0;""TRUE"";$AO4="""";""TRUE"";SANT;""FALSE"")&"",""&IFS($AO4=0;""0"";$AO4="""";""0"";SANT;BYT.UT($AO4;"","";"".""))&"",""&IFS($AP4=0;""0"";$AP4="""";""0"";SANT;BYT.UT($AP4;"","";"".""))&"",""&
+IFS(ELLER($BK4=""Yes"";OCH(EXTEXT($AZ4;2;1)=""1"";LÄNGD($AZ4)>=5));""TRUE"";$AQ4=0;""TRUE"";$AQ4="""";""TRUE"";SANT;""FALSE"")&"",""&IFS($AQ4=0;""0"";$AQ4="""";""0"";SANT;BYT.UT($AQ4;"","";"".""))&"",""&IFS($AR4=0;""0"";$AR4="""";""0"";SANT;BYT.UT($AR4;"","";"".""))&"",""&
+""""&OM(ELLER($BK4=""Yes"";OCH(VÄNSTER($AZ4;1)=""1"";LÄNGD($AZ4)>=6));""TRUE"";""FALSE"")&"",5,""&
+
+OM(OMFEL(SÖK(""LL"";$I4);FALSKT);""FALSE"";""TRUE"")&"",""&OM(ELLER(OMFEL(SÖK(""LLL"";$I4);FALSKT);OCH(OMFEL(SÖK(""L"";$I4);FALSKT);ICKE(OMFEL(SÖK(""LL"";$I4);FALSKT));ICKE(OMFEL(SÖK(""LLL"";$I4);FALSKT))));""FALSE"";""TRUE"")&"",""&OM(ELLER(OMFEL(SÖK(""HHH"";$I4);FALSKT);OCH(OMFEL(SÖK(""H"";$I4);FALSKT);ICKE(OMFEL(SÖK(""HH"";$I4);FALSKT));ICKE(OMFEL(SÖK(""HHH"";$I4);FALSKT))));""FALSE"";""TRUE"")&"",""&OM(OMFEL(SÖK(""HH"";$I4);FALSKT);""FALSE"";""TRUE"")&"",""&OM($N4=""GVL_Physical"";""FALSE"";""TRUE"")&"",""&
+
+IFS($M4<>"""";""eUnit.""&
+IFS(
+HÖGER($M4;1)=""%"";""Percent"";
+$M4=""°"";""Degrees"";
+$M4=""°C"";""DegreesC"";
+$M4=""A"";""Ampere"";
+$M4=""A DC"";""AmpereDC"";
+HÖGER($M4;3)=""Bar"";""Bar"";
+$M4=""h"";""Hours"";
+$M4=""Hz"";""Hz"";
+$M4=""Knots"";""Knots"";
+$M4=""kW"";""kW"";
+$M4=""kVA"";""kVA"";
+$M4=""kVAh"";""kVAh"";
+$M4=""kVAr"";""kVAr"";
+$M4=""kVArh"";""kVArh"";
+$M4=""kWh"";""kWh"";
+$M4=""L/h"";""Lh"";
+$M4=""Nm"";""Nm"";
+$M4=""RPM"";""RPM"";
+$M4=""V"";""Volts"";
+$M4=""V AC"";""VoltsAC"";
+$M4=""V DC"";""VoltsDC"";
+HÖGER($M4;3)=""VDC"";""VoltsDC"";
+$M4=""mm"";""mm"";
+SANT;$M4
+);
+SANT;""eUnit.None"")
+&""); //""&$BW4&"" (""&OM($I4<>"""";$I4;"""")&"")""
+)";"=IFS(
+OCH(N4=""GVL_Physical"";D4=""D01"";BL4=""Yes"");""AnyConversion(""&""GVL_Physical_Transfer""&"".""&$BT4&"",""&$CL4&"");"";
+BL4=""Yes"";""AnyConversion(""&$N4&"".""&$BT4&"",""&$CL4&"");"";SANT;""""
+)";"=OM($BL4=""Yes"";MAX($CL$3:$CL3)+1;"""")";"=IFS(
+$BE4="""";"""";
+$BZ4="""";"""";
+ELLER($L4=""BIT"";$L4=""BOOL"");""AlarmSettings.AssignSettingsDig(GVL_AlarmSettings.AlarmSettingsDigital[""&$BQ4&""],""&$BP4&"",""&OM(ELLER($BK4=""Yes"";HÖGER($BE4;1)=""1"");""TRUE"";""FALSE"")&"",""&IFS(OCH(ELLER($AJ4=0;$AJ4="""");$K4=""NO"");""TRUE"";OCH(ELLER($AJ4=0;$AJ4="""");$K4=""NC"";$N4=""GVL_Physical"");""TRUE"";OCH(ELLER($AJ4=0;$AJ4="""");$K4=""NC"");""FALSE"";$AJ4=""NO"";""TRUE"";$AJ4=""NC"";""FALSE"";SANT;""TRUE"")&"",""&IFS($AI4=0;""0"";$AI4="""";""0"";SANT;$AI4)&"",""&IFS($AT4=""A"";""0"";$AT4=""B"";""1"";$AT4=""C"";""2"";$AT4=0;""0"";$AT4="""";""0"";SANT;""0"")&""); //""&$BW4;
+
+$L4<>""BOOL"";""AlarmSettings.AssignSettingsAna(GVL_AlarmSettings.AlarmSettingsAnalogue[""&$BR4&""],""&$BP4&"",""&
+IFS($AK4=0;""TRUE"";$AK4="""";""TRUE"";$BK4=""Yes"";""TRUE"";SANT;""FALSE"")&"",""&IFS($AK4=0;""0"";$AK4="""";""0"";SANT;BYT.UT($AK4;"","";"".""))&"",""&IFS($AL4=0;""0"";$AL4="""";""0"";SANT;BYT.UT($AL4;"","";"".""))&"",""&
+IFS($AM4=0;""TRUE"";$AM4="""";""TRUE"";$BK4=""Yes"";""TRUE"";SANT;""FALSE"")&"",""&IFS($AM4=0;""0"";$AM4="""";""0"";SANT;BYT.UT($AM4;"","";"".""))&"",""&IFS($AN4=0;""0"";$AN4="""";""0"";SANT;BYT.UT($AN4;"","";"".""))&"",""&
+IFS($AO4=0;""TRUE"";$AO4="""";""TRUE"";$BK4=""Yes"";""TRUE"";SANT;""FALSE"")&"",""&IFS($AO4=0;""0"";$AO4="""";""0"";SANT;BYT.UT($AO4;"","";"".""))&"",""&IFS($AP4=0;""0"";$AP4="""";""0"";SANT;BYT.UT($AP4;"","";"".""))&"",""&
+IFS($AQ4=0;""TRUE"";$AQ4="""";""TRUE"";$BK4=""Yes"";""TRUE"";SANT;""FALSE"")&"",""&IFS($AQ4=0;""0"";$AQ4="""";""0"";SANT;BYT.UT($AQ4;"","";"".""))&"",""&IFS($AR4=0;""0"";$AR4="""";""0"";SANT;BYT.UT($AR4;"","";"".""))&"",""&
+""""&OM(ELLER($BK4=""Yes"";OCH(VÄNSTER($BE4;1)=""1"";LÄNGD($BE4)>=6));""TRUE"";""FALSE"")&"",5,""&
+IFS($M4<>"""";""eUnit.""&
+IFS(
+HÖGER($M4;1)=""%"";""Percent"";
+$M4=""°"";""Degrees"";
+$M4=""°C"";""DegreesC"";
+$M4=""A"";""Ampere"";
+$M4=""A DC"";""AmpereDC"";
+HÖGER($M4;3)=""Bar"";""Bar"";
+$M4=""h"";""Hours"";
+$M4=""Hz"";""Hz"";
+$M4=""Knots"";""Knots"";
+$M4=""kW"";""kW"";
+$M4=""kVA"";""kVA"";
+$M4=""kVAh"";""kVAh"";
+$M4=""kVAr"";""kVAr"";
+$M4=""kVArh"";""kVArh"";
+$M4=""kWh"";""kWh"";
+$M4=""L/h"";""Lh"";
+$M4=""Nm"";""Nm"";
+$M4=""RPM"";""RPM"";
+$M4=""V"";""Volts"";
+$M4=""V AC"";""VoltsAC"";
+$M4=""V DC"";""VoltsDC"";
+HÖGER($M4;3)=""VDC"";""VoltsDC"";
+$M4=""mm"";""mm"";
+SANT;$M4
+);
+SANT;""eUnit.None"")
+&""); //""&$BW4
+)";"=IFS(
+$BF4="""";"""";
+$L4=""BOOL"";""BatteryData[""&HÖGER($B4;1)&""]""&"".""&$CO4&"" := ""&OM($K4=""NC"";""NOT"";"""")&"" BCInputData[""&$BF4-30000+0-CQ4&""].0;"";
+ELLER(HÖGER($H4;3)=""404"";$L4=""UDINT"";$L4=""DWORD"";$L4=""DINT"");""Pack2Words_to_mem(pDest:=ADR(""&""BatteryData[""&HÖGER($B4;1)&""]""&"".""&$CO4&""),w1:=BCInputData[""&$BF4-30000+0-CQ4&""],w2:=BCInputData[""&$BF4-30000+1-CQ4&""]);"";
+$L4<>""WORD"";""BatteryData[""&HÖGER($B4;1)&""]""&"".""&$CO4&"" := WORD_TO_""&$L4&""(BCInputData[""&$BF4-30000+0-CQ4&""]);""
+)";"=IFS(
+SANT;
+BYT.UT(BYT.UT(BYT.UT(BYT.UT(BYT.UT(BYT.UT(BYT.UT(BYT.UT(BYT.UT(BYT.UT(BYT.UT(BYT.UT(BYT.UT(BYT.UT(BYT.UT(BYT.UT(BYT.UT(BYT.UT(BYT.UT(BYT.UT(RENSA($C4);""?"";"""");"" "";""_"");""("";""_"");""%"";""Percent"");"")"";""_"");""ö"";""o"");""ä"";""a"");""å"";""a"");""."";"""");""/"";""_"");""-"";""_"");"","";"""");"":"";""_"");""___"";""_"");""__"";""_"");""#"";""_"");""&"";""_"");""___"";""_"");""__"";""_"");""_:"";"""")
+)";;;"=IFS(
+J4=""DI"";LETARAD(D4&""_""&F4;'[25424-852-61 Internal IO-list.xlsx]Card Offsets'!$F$3:$S$203;6;FALSKT);
+OCH(J4=""DO"";LETARAD(D4&""_""&F4;'[25424-852-61 Internal IO-list.xlsx]Card Offsets'!$F$3:$S$203;14;FALSKT)=""Yes"");LETARAD(D4&""_""&F4;'[25424-852-61 Internal IO-list.xlsx]Card Offsets'!$F$3:$S$203;8;FALSKT);
+J4=""DO"";LETARAD(D4&""_""&F4;'[25424-852-61 Internal IO-list.xlsx]Card Offsets'!$F$3:$S$203;8;FALSKT)-512;
+L4<>""BOOL"";""""
+)";"=IFS(
+J4=""DI"";LETARAD(D4&""_""&F4;'[25424-852-61 Internal IO-list.xlsx]Card Offsets'!$F$3:$S$203;7;FALSKT);
+OCH(J4=""DO"";LETARAD(D4&""_""&F4;'[25424-852-61 Internal IO-list.xlsx]Card Offsets'!$F$3:$S$203;14;FALSKT)=""Yes"");LETARAD(D4&""_""&F4;'[25424-852-61 Internal IO-list.xlsx]Card Offsets'!$F$3:$S$203;9;FALSKT);
+J4=""DO"";LETARAD(D4&""_""&F4;'[25424-852-61 Internal IO-list.xlsx]Card Offsets'!$F$3:$S$203;9;FALSKT)-512;
+L4<>""BOOL"";""""
+)";"=IFS(J4=""DI"";LETARAD(D4&""_""&F4;'[25424-852-61 Internal IO-list.xlsx]Card Offsets'!$F$3:$U$203;15;FALSKT);
+J4=""DO"";LETARAD(D4&""_""&F4;'[25424-852-61 Internal IO-list.xlsx]Card Offsets'!$F$3:$U$203;16;FALSKT);
+L4<>""BOOL"";"""")";"=IFS(J4=""DI"";LETARAD(D4&""_""&F4;'[25424-852-61 Internal IO-list.xlsx]Card Offsets'!$F$3:$U$203;3;FALSKT);
+J4=""DO"";LETARAD(D4&""_""&F4;'[25424-852-61 Internal IO-list.xlsx]Card Offsets'!$F$3:$U$203;5;FALSKT);
+L4<>""BOOL"";"""")";"=IFS(
+M4<>""GVL_Physical"";"""";
+ELLER(LETARAD(H4&""_""&I4;'[25424-852-61 Internal IO-list.xlsx]Card Offsets'!$F$3:$S$203;14;FALSKT)=""no"";LETARAD(H4&""_""&I4;'[25424-852-61 Internal IO-list.xlsx]Card Offsets'!$F$3:$S$203;14;FALSKT)="""");"""";
+K4=""750-495"";""!MANUALLY INSERT!"";
+H4="""";""!ERROR Column H!"";
+J4>16;""!ERROR column J!"";
+
+OCH((D4&""_""&F4)=LETARAD(D4&""_""&F4;'[25424-852-61 Internal IO-list.xlsx]Card Offsets'!$F$3:$S$203;1;FALSKT);J4=""DI"";(Z4<9);
+(Y4<9)
+);""%IX""&W4*2&"".""&G4-1;
+
+OCH((D4&""_""&F4)=LETARAD(D4&""_""&F4;'[25424-852-61 Internal IO-list.xlsx]Card Offsets'!$F$3:$S$203;1;FALSKT);J4=""DI"";(CU4=""15"");CT4=""8"");
+""%IX""&(CS4*2)+1&"".""&G4-1;
+
+OCH((D4&""_""&F4)=LETARAD(D4&""_""&F4;'[25424-852-61 Internal IO-list.xlsx]Card Offsets'!$F$3:$S$203;1;FALSKT);J4=""DO"";(CU4<9);
+(CT4<9)
+);""%QX""&CR4*2&"".""&G4-1;
+
+OCH((D4&""_""&F4)=LETARAD(D4&""_""&F4;'[25424-852-61 Internal IO-list.xlsx]Card Offsets'!$F$3:$S$203;1;FALSKT);J4=""DO"";CT4=""8"";CU4>8);
+""%QX""&(CS4*2)+1&"".""&G4-1;
+
+
+
+
+OCH((D4&""_""&F4)=LETARAD(D4&""_""&F4;'[25424-852-61 Internal IO-list.xlsx]Card Offsets'!$F$3:$S$203;1;FALSKT);J4=""DI"";G4<9);""%IX""&LETARAD(D4&""_""&F4;'[25424-852-61 Internal IO-list.xlsx]Card Offsets'!$F$3:$S$203;6;FALSKT)*2&"".""&G4-1;
+OCH((D4&""_""&F4)=LETARAD(D4&""_""&F4;'[25424-852-61 Internal IO-list.xlsx]Card Offsets'!$F$3:$S$203;1;FALSKT);J4=""DI"";G4>8;G4<17);""%IX""&LETARAD(D4&""_""&F4;'[25424-852-61 Internal IO-list.xlsx]Card Offsets'!$F$3:$S$203;6;FALSKT)*2+1&"".""&G4-9;
+OCH((D4&""_""&F4)=LETARAD(D4&""_""&F4;'[25424-852-61 Internal IO-list.xlsx]Card Offsets'!$F$3:$S$203;1;FALSKT);J4=""AI"");""%IW""&(LETARAD(D4&""_""&F4;'[25424-852-61 Internal IO-list.xlsx]Card Offsets'!$F$3:$S$203;6;FALSKT)+G4-1);
+OCH((D4&""_""&F4)=LETARAD(D4&""_""&F4;'[25424-852-61 Internal IO-list.xlsx]Card Offsets'!$F$3:$S$203;1;FALSKT);J4=""DO"";G4<9);""%QX""&LETARAD(D4&""_""&F4;'[25424-852-61 Internal IO-list.xlsx]Card Offsets'!$F$3:$S$203;8;FALSKT)*2&"".""&G4-1;
+OCH((D4&""_""&F4)=LETARAD(D4&""_""&F4;'[25424-852-61 Internal IO-list.xlsx]Card Offsets'!$F$3:$S$203;1;FALSKT);J4=""DO"";G4>8;G4<17);""%QX""&LETARAD(D4&""_""&F4;'[25424-852-61 Internal IO-list.xlsx]Card Offsets'!$F$3:$S$203;8;FALSKT)*2+1&"".""&G4-9;
+OCH((D4&""_""&F4)=LETARAD(D4&""_""&F4;'[25424-852-61 Internal IO-list.xlsx]Card Offsets'!$F$3:$S$203;1;FALSKT);J4=""AO"");""%QW""&(LETARAD(D4&""_""&F4;'[25424-852-61 Internal IO-list.xlsx]Card Offsets'!$F$3:$S$203;8;FALSKT)+G4-1)
+
+)";;
+;;;;;;;;;;;;;;;;;;;;;;"=IFS(
+HÖGER($H5;3)=""404"";"""";
+HÖGER($H5;3)=""495"";"""";
+HÖGER($H5;3)=""652"";"""";
+ELLER(HÖGER($H5;3)=""450"";HÖGER($H5;3)=""451"";HÖGER($H5;3)=""461"");""1/10.0"";
+ELLER(HÖGER($H5;3)=""455"";HÖGER($H5;3)=""553"";HÖGER($H5;3)=""457"";HÖGER($H5;3)=""468"";HÖGER($H5;3)=""496"";HÖGER($H5;3)=""497"";HÖGER($H5;3)=""555"";HÖGER($H5;3)=""597"");""(""&TEXT($V5;""0,0"")&""-""&TEXT($U5;""0,0"")&"")/(""&TEXT($T5;""0,0"")&""-""&TEXT($R5;""0,0"")&"")"";
+SANT;""""
+)";"=IFS(
+ELLER(R5="""";T5="""";U5="""";V5="""");"""";
+SANT;V5-(T5*(V5-U5)/(T5-R5))
+)";;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;"=OM($C5<>"""";MAX($BO$3:$BO4)+1;"""")";"=
+IFS(
+$BB5<>"""";$BB5;
+SANT;OM($BZ5<>"""";MAX($BP$3:$BP4)+1;"""")
+)";"=
+IFS(
+$BC5<>"""";$BC5;
+$BZ5=""DIG"";MAX($BQ$3:$BQ4)+1;
+SANT;""""
+)";"=
+IFS(
+$BD5<>"""";$BD5;
+$BZ5=""ANA"";MAX($BR$3:$BR4)+1;
+SANT;""""
+)";"=IFS(
+$C5="""";"""";
+$N5="""";"""";
+
+OMFEL(SÖK(""spare"";$C5)<>0;FALSKT);
+BYT.UT(BYT.UT(BYT.UT(BYT.UT(BYT.UT(BYT.UT(BYT.UT(BYT.UT(BYT.UT(BYT.UT(BYT.UT(BYT.UT(BYT.UT(BYT.UT(BYT.UT(BYT.UT(BYT.UT(BYT.UT(BYT.UT(BYT.UT(RENSA($A5&""_""&$B5&""_""&$C5&""_""&$D5&""_""&$F5&""_""&$G5);""?"";"""");"" "";""_"");""("";""_"");""%"";""Percent"");"")"";""_"");""ö"";""o"");""ä"";""a"");""å"";""a"");""."";"""");""/"";""_"");""-"";""_"");"","";"""");"":"";""_"");""___"";""_"");""__"";""_"");""#"";""_"");""&"";""_"");""___"";""_"");""__"";""_"");""_:"";"""");
+
+ELLER($BJ5=""Yes"";$BH5=BYT.UT(BYT.UT(BYT.UT(BYT.UT(BYT.UT(BYT.UT(BYT.UT(BYT.UT(BYT.UT(BYT.UT(BYT.UT(BYT.UT(BYT.UT(BYT.UT(BYT.UT(BYT.UT(BYT.UT(BYT.UT(BYT.UT(BYT.UT(RENSA($A5&""_""&$B5);""?"";"""");"" "";""_"");""("";""_"");""%"";""Percent"");"")"";""_"");""ö"";""o"");""ä"";""a"");""å"";""a"");""."";"""");""/"";""_"");""-"";""_"");"","";"""");"":"";""_"");""___"";""_"");""__"";""_"");""#"";""_"");""&"";""_"");""___"";""_"");""__"";""_"");""_:"";""""));
+OM($BH5<>"""";$BH5;BYT.UT(BYT.UT(BYT.UT(BYT.UT(BYT.UT(BYT.UT(BYT.UT(BYT.UT(BYT.UT(BYT.UT(BYT.UT(BYT.UT(BYT.UT(BYT.UT(BYT.UT(BYT.UT(BYT.UT(BYT.UT(BYT.UT(BYT.UT(RENSA($A5&""_""&$B5);""?"";"""");"" "";""_"");""("";""_"");""%"";""Percent"");"")"";""_"");""ö"";""o"");""ä"";""a"");""å"";""a"");""."";"""");""/"";""_"");""-"";""_"");"","";"""");"":"";""_"");""___"";""_"");""__"";""_"");""#"";""_"");""&"";""_"");""___"";""_"");""__"";""_"");""_:"";""""))&"".""&BYT.UT(BYT.UT(BYT.UT(BYT.UT(BYT.UT(BYT.UT(BYT.UT(BYT.UT(BYT.UT(BYT.UT(BYT.UT(BYT.UT(BYT.UT(BYT.UT(BYT.UT(BYT.UT(BYT.UT(BYT.UT(BYT.UT(BYT.UT(RENSA($C5);""?"";"""");"" "";""_"");""("";""_"");""%"";""Percent"");"")"";""_"");""ö"";""o"");""ä"";""a"");""å"";""a"");""."";"""");""/"";""_"");""-"";""_"");"","";"""");"":"";""_"");""___"";""_"");""__"";""_"");""#"";""_"");""&"";""_"");""___"";""_"");""__"";""_"");""_:"";"""");
+
+SANT;
+OM($BH5<>"""";$BH5&""."";"""")&BYT.UT(BYT.UT(BYT.UT(BYT.UT(BYT.UT(BYT.UT(BYT.UT(BYT.UT(BYT.UT(BYT.UT(BYT.UT(BYT.UT(BYT.UT(BYT.UT(BYT.UT(BYT.UT(BYT.UT(BYT.UT(BYT.UT(BYT.UT(RENSA($A5&""_""&$B5&""_""&$C5);""?"";"""");"" "";""_"");""("";""_"");""%"";""Percent"");"")"";""_"");""ö"";""o"");""ä"";""a"");""å"";""a"");""."";"""");""/"";""_"");""-"";""_"");"","";"""");"":"";""_"");""___"";""_"");""__"";""_"");""#"";""_"");""&"";""_"");""___"";""_"");""__"";""_"");""_:"";"""")
+)";"=IFS(
+$BS5="""";"""";
+OCH(HÖGER($BS5;1)=""_"";VÄNSTER($BS5;1)=""_"");EXTEXT($BS5;2;LÄNGD($BS5)-1);
+HÖGER($BS5;1)=""_"";VÄNSTER($BS5;LÄNGD($BS5)-1);
+VÄNSTER($BS5;1)=""_"";HÖGER($BS5;LÄNGD($BS5)-1);
+SANT;$BS5
+)";"=LÄNGD($BT5)+LÄNGD(""ALARM000__ALARMSum"")";"=IFS($N5=""strStartStopmodes"";BYT.UT($N5;""strStartstopmodes"";""GVL_Settings"")&"".""&$BT5;
+$N5<>""strStartStopmodes"";BYT.UT($N5;""strSettings"";""GVL_Settings.Settings"")&"".""&$BT5
+)";"=IFS(
+$C5="""";"""";
+$N5="""";"""";
+SANT;RENSA($A5&"" ""&$B5&"": ""&$C5)
+)";"=IFS(
+ELLER($C5="""";$BT5="""");"""";
+ELLER($L5=""WORD"";$L5=""INT"");$BT5&"": ""&""REAL""&"";"";
+SANT;$BT5&"": ""&$L5&"";""
+)";"=
+IFS(
+$BH5<>"""";"""";
+OCH(HÖGER($H5;3)=""495"";$N5=""GVL_Physical"");"""";
+$L5="""";""//TBD"";
+SANT;
+OM($BG5<>"""";""END_VAR VAR_GLOBAL ""&$BG5&"" "";"""")&
+IFS(
+ELLER($C5="""";$BT5="""";$N5="""");"""";
+ELLER($L5=""WORD"";$L5=""INT"");$BT5&"": ""&OM($N5=""GVL_Physical"";""REAL"";$L5)&""; ""&OM($N5=""GVL_Physical"";""(*""&$D5&""_""&$F5&"".""&$G5&""*)"";"""")&""          ""&OM($N5=""GVL_Physical"";""{attribute 'symbol' := 'none'}""&$BT5&""_RAW""&OM($CV5<>"""";"" AT ""&$CV5;)&"": ""&""INT""&""; ""&OM($N5=""GVL_Physical"";""(*""&$D5&""_""&$F5&"".""&$G5&""*)"";"""")&""          ""&$BT5&""_SensorFaultAlarm: BOOL;"";"""")&OM($Y5<>"""";""   ""&$BT5&""_m3: REAL;""&""          ""&$BT5&""_cm: REAL;"";"""");
+SANT;$BT5&OM($CV5<>"""";"" AT ""&$CV5;)&"": ""&$L5&"";""&IFS($N5=""GVL_Physical"";"" //""&$J5&"" ""&$D5&""_""&$F5&"".""&$G5;SANT;"""")&IFS(OCH($K5=""NC"";$N5=""GVL_Physical"");"" NC (inverted) signal. Physical LOW = PLC TRUE."";OCH($K5=""NO"";$N5=""GVL_Physical"");"" NO (normal) signal. Physical HIGH = PLC TRUE."";SANT;"""")
+)&
+OM($BG5<>"""";"" END_VAR VAR_GLOBAL"";"""")
+)";"=IFS(
+OCH(OMFEL(HITTA(""A"";$I5);0)=0;$BB5="""");"""";
+OCH(ELLER(OMFEL(HITTA(""A"";$I5);0)<>0;$BB5<>"""");ELLER($L5=""BOOL"";$L5=""BIT"";$BA5<>""""));""DIG"";
+OCH(ELLER(OMFEL(HITTA(""A"";$I5);0)<>0;$BB5<>"""");$L5<>""BOOL"");""ANA""
+)";"=IFS(
+$BZ5="""";"""";
+$AW5<>"""";""Alarm""&TEXT($BP5;""000"")&""_""&BYT.UT($BT5;""."";""_"")&"": ""&$AW5&"";"";
+$BZ5=""DIG"";""Alarm""&TEXT($BP5;""000"")&""_""&BYT.UT(BYT.UT(BYT.UT($BT5;""."";""_"");""["";"""");""]"";"""")&"": FB_AlarmDigital;"";
+$BZ5=""ANA"";""Alarm""&TEXT($BP5;""000"")&""_""&BYT.UT(BYT.UT(BYT.UT($BT5;""."";""_"");""["";"""");""]"";"""")&"": FB_AlarmAnalogue;""
+)";"=IFS(
+$BZ5="""";"""";
+$BZ5=""DIG"";""METS_Lib.AlarmSettings.AssignSettingsDig(GVL_AlarmSettings.FactoryAlarmSettingsDigital[""&$BQ5&""],""&$BP5&"",""&OM(HÖGER($AZ5;1)=""1"";""TRUE"";""FALSE"")&"",""&IFS(OCH(ELLER($AJ5=0;$AJ5="""");$K5=""NO"");""TRUE"";OCH(ELLER($AJ5=0;$AJ5="""");$K5=""NC"";$N5=""GVL_Physical"");""TRUE"";OCH(ELLER($AJ5=0;$AJ5="""");$K5=""NC"");""FALSE"";$AJ5=""NO"";""TRUE"";$AJ5=""NC"";""FALSE"";SANT;""TRUE"")&"",""&IFS($AI5=0;""0"";$AI5="""";""0"";SANT;$AI5)&"",""&IFS($AT5=""A"";""0"";$AT5=""B"";""1"";$AT5=""C"";""2"";$AT5=0;""0"";$AT5="""";""0"";SANT;""0"")&""); //""&$BW5;
+
+$BZ5=""ANA"";""METS_Lib.AlarmSettings.AssignSettingsAna(GVL_AlarmSettings.FactoryAlarmSettingsAnalogue[""&$BR5&""],""&$BP5&"",""&
+IFS(OCH(EXTEXT($AZ5;5;1)=""1"";LÄNGD($AZ5)>=2);""TRUE"";$AK5=0;""TRUE"";$AK5="""";""TRUE"";SANT;""FALSE"")&"",""&IFS($AK5=0;""0"";$AK5="""";""0"";SANT;BYT.UT($AK5;"","";"".""))&"",""&IFS($AL5=0;""0"";$AL5="""";""0"";SANT;BYT.UT($AL5;"","";"".""))&"",""&
+IFS(OCH(EXTEXT($AZ5;4;1)=""1"";LÄNGD($AZ5)>=3);""TRUE"";$AM5=0;""TRUE"";$AM5="""";""TRUE"";SANT;""FALSE"")&"",""&IFS($AM5=0;""0"";$AM5="""";""0"";SANT;BYT.UT($AM5;"","";"".""))&"",""&IFS($AN5=0;""0"";$AN5="""";""0"";SANT;BYT.UT($AN5;"","";"".""))&"",""&
+IFS(OCH(EXTEXT($AZ5;3;1)=""1"";LÄNGD($AZ5)>=4);""TRUE"";$AO5=0;""TRUE"";$AO5="""";""TRUE"";SANT;""FALSE"")&"",""&IFS($AO5=0;""0"";$AO5="""";""0"";SANT;BYT.UT($AO5;"","";"".""))&"",""&IFS($AP5=0;""0"";$AP5="""";""0"";SANT;BYT.UT($AP5;"","";"".""))&"",""&
+IFS(OCH(EXTEXT($AZ5;2;1)=""1"";LÄNGD($AZ5)>=5);""TRUE"";$AQ5=0;""TRUE"";$AQ5="""";""TRUE"";SANT;""FALSE"")&"",""&IFS($AQ5=0;""0"";$AQ5="""";""0"";SANT;BYT.UT($AQ5;"","";"".""))&"",""&IFS($AR5=0;""0"";$AR5="""";""0"";SANT;BYT.UT($AR5;"","";"".""))&"",""&
+""""&OM(OCH(VÄNSTER($AZ5;1)=""1"";LÄNGD($AZ5)>=6);""TRUE"";""FALSE"")&"",0,""&
+
+OM(OMFEL(SÖK(""LL"";$I5);FALSKT);""FALSE"";""TRUE"")&"",""&OM(ELLER(OMFEL(SÖK(""LLL"";$I5);FALSKT);OCH(OMFEL(SÖK(""L"";$I5);FALSKT);ICKE(OMFEL(SÖK(""LL"";$I5);FALSKT));ICKE(OMFEL(SÖK(""LLL"";$I5);FALSKT))));""FALSE"";""TRUE"")&"",""&OM(ELLER(OMFEL(SÖK(""HHH"";$I5);FALSKT);OCH(OMFEL(SÖK(""H"";$I5);FALSKT);ICKE(OMFEL(SÖK(""HH"";$I5);FALSKT));ICKE(OMFEL(SÖK(""HHH"";$I5);FALSKT))));""FALSE"";""TRUE"")&"",""&OM(OMFEL(SÖK(""HH"";$I5);FALSKT);""FALSE"";""TRUE"")&"",""&OM($N5=""GVL_Physical"";""FALSE"";""TRUE"")&"",""&
+
+IFS($M5<>"""";""eUnit.""&
+IFS(
+HÖGER($M5;1)=""%"";""Percent"";
+$M5=""°"";""Degrees"";
+$M5=""°C"";""DegreesC"";
+$M5=""A"";""Ampere"";
+$M5=""A DC"";""AmpereDC"";
+HÖGER($M5;3)=""Bar"";""Bar"";
+$M5=""h"";""Hours"";
+$M5=""Hz"";""Hz"";
+$M5=""Knots"";""Knots"";
+$M5=""kW"";""kW"";
+$M5=""kVA"";""kVA"";
+$M5=""kVAh"";""kVAh"";
+$M5=""kVAr"";""kVAr"";
+$M5=""kVArh"";""kVArh"";
+$M5=""kWh"";""kWh"";
+$M5=""L/h"";""Lh"";
+$M5=""Nm"";""Nm"";
+$M5=""RPM"";""RPM"";
+$M5=""V"";""Volts"";
+$M5=""V AC"";""VoltsAC"";
+$M5=""V DC"";""VoltsDC"";
+HÖGER($M5;3)=""VDC"";""VoltsDC"";
+$M5=""mm"";""mm"";
+$M5=""ISO 4406:1999"";""ISO_4406_1999"";
+SANT;$M5
+);
+SANT;""eUnit.None"")
+&""); //""&$BW5&"" (""&OM($I5<>"""";$I5;"""")&"")""
+)";"=IFS(
+$BZ5="""";"""";
+
+$BZ5=""DIG"";""GVL_Alarms.Alarm""&TEXT($BP5;""000"")&""_""&BYT.UT(BYT.UT(BYT.UT($BT5;""."";""_"");""["";"""");""]"";"""")&""(Input:=""&$BV5&OM($BA5<>"""";"" ""&$BA5;"""")&"",AlarmSettings:=GVL_AlarmSettings.AlarmSettingsDigital[""&$BQ5&""],AlarmDigNo:=""&$BQ5&OM(OCH($AW5=""FB_Alarm_FollowSetpoint"";$AX5<>"""");"",SetpointPos:=""&$AX5;"""")&OM(OCH($AW5=""FB_AlarmAnalogue_LubrPress"";$AX5<>"""");"",RPM:=""&$AX5;"""")&"");"";
+
+$BZ5=""ANA"";""GVL_Alarms.Alarm""&TEXT($BP5;""000"")&""_""&BYT.UT(BYT.UT(BYT.UT($BT5;""."";""_"");""["";"""");""]"";"""")&""(Input:=""&IFS($L5=""UDINT"";""UDINT_TO_REAL("";SANT;"""")&$BV5&IFS($L5=""UDINT"";"")"";SANT;"""")&"",AlarmSettings:=GVL_AlarmSettings.AlarmSettingsAnalogue[""&$BR5&""],AlarmAnaNo:=""&$BR5&OM($N5=""GVL_Physical"";"",SensorFault:=""&$N5&"".""&$BT5&""_SensorFaultAlarm"";"""")&"");""
+)";"=IFS(
+$AU5="""";"""";
+SANT;""GVL_Alarms.Alarm""&TEXT($BP5;""000"")&""_""&BYT.UT(BYT.UT(BYT.UT($BT5;""."";""_"");""["";"""");""]"";"""")&"".Suppression := ""&$AU5&"";""
+)";"=IFS(
+OCH($L5<>""INT"";$L5<>""WORD"";$L5<>""REAL"");"""";
+$N5<>""GVL_Physical"";"""";
+$H5="""";"""";
+HÖGER($H5;3)=""652"";"""";
+HÖGER($H5;3)=""495"";"""";
+
+OCH(ELLER($L5=""INT"";$L5=""WORD"";$L5=""REAL"");$J5=""AI"";$Y5<>"""");""FB_TankLevel_""&$BO5&"": FB_TankLevel; //""&$BW5;
+
+OCH(ELLER($L5=""INT"";$L5=""WORD"";$L5=""REAL"");$J5=""AI"";$S5<>"""");BYT.UT(""FB_AnalogueLeverIn_""&$BO5&"": ""&OM($Z5<>"""";$Z5;""FB_AnalogueIn_DeadBand_rev3"")&OM(ELLER($AA5<>"""";$AB5<>"""";$AC5<>"""";$AD5<>"""");"" := ("";"""")&OM($AA5<>"""";""RawValueSensorFailBehavior:=""&$AA5;""RawValueSensorFailBehavior:=eSensorFailBehavior.GoToZero"")&OM($AB5<>"""";"",RawValueSensorFailMargin:=""&$AB5;"""")&OM($AC5<>"""";"",SensorFailBehavior:=""&$AC5;"""")&OM($AD5<>"""";"",SensorFailDelay:=""&$AD5;"""")&OM($AE5<>"""";"",DeadBand_Min:=""&$AE5;"""")&OM($AF5<>"""";"",DeadBand_Zero_to_Pos:=""&$AF5;"""")&OM($AF5<>"""";"",DeadBand_Zero_to_Neg:=""&$AF5;"""")&OM($AG5<>"""";"",DeadBand_Max:=""&$AG5;"""")&OM(ELLER($AA5<>"""";$AB5<>"""";$AC5<>"""";$AD5<>"""";$AE5<>"""";$AF5<>"""";$AG5<>"""");"")"";"""")&""; //""&$BW5;""(,"";""("");
+
+OCH(ELLER($L5=""INT"";$L5=""WORD"";$L5=""REAL"");$J5=""AI"");BYT.UT(""FB_AnalogueIn_""&$BO5&"": ""&OM($Z5<>"""";$Z5;""FB_AnalogueIn"")&OM(ELLER($AA5<>"""";$AB5<>"""";$AC5<>"""";$AD5<>"""");"" := ("";"""")&OM($AA5<>"""";""RawValueSensorFailBehavior:=""&$AA5;"""")&OM($AB5<>"""";"",RawValueSensorFailMargin:=""&$AB5;"""")&OM($AC5<>"""";"",SensorFailBehavior:=""&$AC5;"""")&OM($AD5<>"""";"",SensorFailDelay:=""&$AD5;"""")&OM(ELLER($AA5<>"""";$AB5<>"""";$AC5<>"""";$AD5<>"""");"")"";"""")&""; //""&$BW5;""(,"";""("");
+
+OCH(ELLER($L5=""INT"";$L5=""WORD"";$L5=""REAL"");$J5=""AO"");""FB_AnalogueOut_""&$BO5&"": ""&OM($Z5<>"""";$Z5;""FB_AnalogueOut"")&""; //""&$BW5
+)";"=IFS(
+OCH($L5<>""INT"";$L5<>""WORD"";$L5<>""REAL"");"""";
+$N5<>""GVL_Physical"";"""";
+$H5="""";"""";
+HÖGER($H5;3)=""652"";"""";
+HÖGER($H5;3)=""495"";"""";
+
+OCH(ELLER($L5=""INT"";$L5=""WORD"";$L5=""REAL"");$J5=""AI"";$Y5<>"""");""GVL_AnalogScaling.FB_TankLevel_""&$BO5&""(RawInput:=GVL_Physical.""&$BT5&""_RAW,AnalogueType:='""&HÖGER($H5;3)&""',Gain:=""&BYT.UT($W5;"","";""."")&"",Offset:=""&BYT.UT($X5;"","";""."")&"",FilterTime:=2000""&"",RawLimitLow:=""&BYT.UT($R5;"","";""."")&"",RawLimitHigh:=""&BYT.UT($T5;"","";""."")&"",OutputLimitLow:=""&BYT.UT($U5;"","";""."")&"",OutputLimitHigh:=""&BYT.UT($V5;"","";""."")&"",SensorFailure=>GVL_Physical.""&$BT5&""_SensorFaultAlarm,Output=>GVL_Physical.""&$BT5&"",TankPoints:=GVL_Settings.Settings.TankScaling.""&$Y5&"",ScaledValue_m3=>GVL_Physical.""&$BT5&""_m3,ScaledValue_cm=>GVL_Physical.""&$BT5&""_cm);"";
+
+OCH(ELLER($L5=""INT"";$L5=""WORD"";$L5=""REAL"");$J5=""AI"";$S5<>"""");""GVL_AnalogScaling.FB_AnalogueLeverIn_""&$BO5&""(RawInput:=GVL_Physical.""&$BT5&""_RAW,AnalogueType:='""&HÖGER($H5;3)&""',Gain:=""&BYT.UT($W5;"","";""."")&"",Offset:=""&BYT.UT($X5;"","";""."")&"",FilterTime:=0""&"",RawLimitLow:=""&AVRUNDA.UPPÅT(BYT.UT($R5;"","";""."");0)&"",RawValueZero:=""&BYT.UT($S5;"","";""."")&"",RawLimitHigh:=""&AVRUNDA.NEDÅT(BYT.UT($T5;"","";""."");0)&"",OutputLimitLow:=""&BYT.UT($U5;"","";""."")&"",OutputLimitHigh:=""&BYT.UT($V5;"","";""."")&"",SensorFailure=>GVL_Physical.""&$BT5&""_SensorFaultAlarm,Output=>GVL_Physical.""&$BT5&IFS(OCH($H5=""750-451"";ÄRTAL(SÖK(""pot"";$K5)));"",SensorType:=eAnalogInSensorType.Resistance_5kOhm"";SANT;"""")&"");"";
+
+OCH(ELLER($L5=""INT"";$L5=""WORD"";$L5=""REAL"");$J5=""AI"");""GVL_AnalogScaling.FB_AnalogueIn_""&$BO5&""(RawInput:=GVL_Physical.""&$BT5&""_RAW,AnalogueType:='""&HÖGER($H5;3)&""',Gain:=""&BYT.UT($W5;"","";""."")&"",Offset:=""&BYT.UT($X5;"","";""."")&"",FilterTime:=0""&"",RawLimitLow:=""&AVRUNDA.UPPÅT(BYT.UT($R5;"","";""."");0)&"",RawLimitHigh:=""&AVRUNDA.NEDÅT(BYT.UT($T5;"","";""."");0)&"",OutputLimitLow:=""&BYT.UT($U5;"","";""."")&"",OutputLimitHigh:=""&BYT.UT($V5;"","";""."")&"",SensorFailure=>GVL_Physical.""&$BT5&""_SensorFaultAlarm,Output=>GVL_Physical.""&$BT5&IFS(OCH($H5=""750-451"";ÄRTAL(SÖK(""pot"";$K5)));"",SensorType:=eAnalogInSensorType.Resistance_5kOhm"";SANT;"""")&"");"";
+
+OCH(ELLER($L5=""INT"";$L5=""WORD"";$L5=""REAL"");$J5=""AO"");""GVL_AnalogScaling.FB_AnalogueOut_""&$BO5&""(Input:=GVL_Physical.""&$BT5&"",AnalogueType:='""&HÖGER($H5;3)&""',Minimum:=""&$U5&"",Maximum:=""&$V5&"",Gain:=""&BYT.UT($W5;"","";""."")&"",Offset:=""&BYT.UT($X5;"","";""."")&"",OutputRAW=>GVL_Physical.""&$BT5&""_RAW);""
+)";"=
+OMFEL(
+IFS(
+$N5<>""GVL_Physical"";"""";
+(LETARAD(D5&""_""&F5;'[25424-852-61 Internal IO-list.xlsx]Card Offsets'!$F$3:$S$203;14;FALSKT)=""Yes"");"""";
+OCH($N5=""GVL_Physical"";ELLER(HÖGER($H5;3)=""495"";HÖGER($H5;3)=""652""));""//Placeholder"";
+
+$J5=""AI"";""[""&LETARAD('[25424-852-61 Internal IO-list.xlsx]Internal IO-list'!$D5&""_""&'[25424-852-61 Internal IO-list.xlsx]Internal IO-list'!$F5;'[25424-852-61 Internal IO-list.xlsx]Card Offsets'!$F$3:$R$175;'[25424-852-61 Internal IO-list.xlsx]Card Offsets'!$Q$1;FALSKT)+$G5-1&""]"";
+$J5=""AO"";""[""&LETARAD('[25424-852-61 Internal IO-list.xlsx]Internal IO-list'!$D5&""_""&'[25424-852-61 Internal IO-list.xlsx]Internal IO-list'!$F5;'[25424-852-61 Internal IO-list.xlsx]Card Offsets'!$F$3:$R$175;'[25424-852-61 Internal IO-list.xlsx]Card Offsets'!$R$1;FALSKT)+$G5-1&""]"";
+
+OCH((D5&""_""&F5)=LETARAD(D5&""_""&F5;'[25424-852-61 Internal IO-list.xlsx]Card Offsets'!$F$3:$S$203;1;FALSKT);J5=""DI"";(CR5=CS5);
+(CT5+G5<17)
+);""[""&CR5&""].""&G5+(CU5-CT5);
+
+OCH((D5&""_""&F5)=LETARAD(D5&""_""&F5;'[25424-852-61 Internal IO-list.xlsx]Card Offsets'!$F$3:$S$203;1;FALSKT);J5=""DI"";(CR5<>CS5);
+(CU5+G5<16)
+);""[""&CR5&""].""&G5+(CT5-CU5-2);
+
+OCH((D5&""_""&F5)=LETARAD(D5&""_""&F5;'[25424-852-61 Internal IO-list.xlsx]Card Offsets'!$F$3:$S$203;1;FALSKT);J5=""DI"";(CR5<>CS5);
+(CU5+G5>=16)
+);""[""&CS5&""].""&G5-CU5-2;
+
+
+OCH((D5&""_""&F5)=LETARAD(D5&""_""&F5;'[25424-852-61 Internal IO-list.xlsx]Card Offsets'!$F$3:$S$203;1;FALSKT);J5=""DO"";(CR5=CS5);
+(CT5+G5<17)
+);""[""&CR5&""].""&G5+(CU5-CT5);
+
+OCH((D5&""_""&F5)=LETARAD(D5&""_""&F5;'[25424-852-61 Internal IO-list.xlsx]Card Offsets'!$F$3:$S$203;1;FALSKT);J5=""DO"";(CR5<>CS5);
+(CU5+G5<16)
+);""[""&CR5&""].""&G5+(CT5-CU5-2);
+
+OCH((D5&""_""&F5)=LETARAD(D5&""_""&F5;'[25424-852-61 Internal IO-list.xlsx]Card Offsets'!$F$3:$S$203;1;FALSKT);J5=""DO"";(CR5<>CS5);
+(CU5+G5>=16)
+);""[""&CS5&""].""&G5-CU5-2;
+
+
+$J5=""DI"";""[""&LETARAD('[25424-852-61 Internal IO-list.xlsx]Internal IO-list'!$D5&""_""&'[25424-852-61 Internal IO-list.xlsx]Internal IO-list'!$F5;'[25424-852-61 Internal IO-list.xlsx]Card Offsets'!$F$3:$R$175;'[25424-852-61 Internal IO-list.xlsx]Card Offsets'!$Q$1;FALSKT)&""].""&LETARAD('[25424-852-61 Internal IO-list.xlsx]Internal IO-list'!$D5&""_""&'[25424-852-61 Internal IO-list.xlsx]Internal IO-list'!$F5;'[25424-852-61 Internal IO-list.xlsx]Card Offsets'!$F$3:$N$175;'[25424-852-61 Internal IO-list.xlsx]Card Offsets'!$G$1;FALSKT)+$G5-1;
+$J5=""DO"";""[""&LETARAD('[25424-852-61 Internal IO-list.xlsx]Internal IO-list'!$D5&""_""&'[25424-852-61 Internal IO-list.xlsx]Internal IO-list'!$F5;'[25424-852-61 Internal IO-list.xlsx]Card Offsets'!$F$3:$R$175;'[25424-852-61 Internal IO-list.xlsx]Card Offsets'!$R$1;FALSKT)&""].""&LETARAD('[25424-852-61 Internal IO-list.xlsx]Internal IO-list'!$D5&""_""&'[25424-852-61 Internal IO-list.xlsx]Internal IO-list'!$F5;'[25424-852-61 Internal IO-list.xlsx]Card Offsets'!$F$3:$N$175;'[25424-852-61 Internal IO-list.xlsx]Card Offsets'!$I$1;FALSKT)+$G5-1
+
+);
+""//TBD""
+)";"=IFS(
+$N5<>""GVL_Physical"";"""";
+OCH($J5<>""AI"";$J5<>""DI"");"""";
+(LETARAD(D5&""_""&F5;'[25424-852-61 Internal IO-list.xlsx]Card Offsets'!$F$3:$S$203;14;FALSKT)=""Yes"");"""";
+VÄNSTER($CG5;2)=""//"";$CG5;
+$L5=""BOOL"";$N5&"".""&$BT5&"" := ""&OM($K5=""NC"";""NOT"";"""")&"" BCInputData""&$CG5&"";"";
+OCH((D5&""_""&F5)=LETARAD(D5&""_""&F5;'[25424-852-61 Internal IO-list.xlsx]Card Offsets'!$F$3:$S$203;1;FALSKT);J5=""DI"";(CR5=CS5);
+(CT5+G5<17)
+);""%IX""&CS5&"".""&G5-1;
+
+OCH((D5&""_""&F5)=LETARAD(D5&""_""&F5;'[25424-852-61 Internal IO-list.xlsx]Card Offsets'!$F$3:$S$203;1;FALSKT);J5=""DI"";(CR5<>CS5);
+(CT5+G5>16);HÖGER($H5;3)=""404""
+);""%IX""&CS5*2&"".""&G5+CT5-17;
+
+
+HÖGER($H5;3)=""404"";""Pack2Words_to_mem(pDest:=ADR(""&$N5&"".""&$BT5&""),w1:=BCInputData""&$CG5&"",w2:=BCInputData[""&EXTEXT($CG5;2;LÄNGD($CG5)-2)+1&""]);"";
+$L5<>""WORD"";$N5&"".""&$BT5&""_RAW := WORD_TO_""&$L5&""(BCInputData""&$CG5&"");""
+)";"=IFS(
+$N5<>""GVL_Physical"";"""";
+OCH($J5<>""AO"";$J5<>""DO"");"""";
+(LETARAD(D5&""_""&F5;'[25424-852-61 Internal IO-list.xlsx]Card Offsets'!$F$3:$S$203;14;FALSKT)=""Yes"");"""";
+VÄNSTER($CG5;2)=""//"";$CG5;
+$L5=""BOOL"";""BCOutputData""&$CG5&"" := ""&$N5&"".""&$BT5&"";"";
+$L5<>""WORD"";""BCOutputData""&$CG5&"" := ""&$L5&""_TO_WORD(""&$N5&"".""&$BT5&""_RAW);""
+)";"=IFS(
+$BZ5="""";"""";
+ELLER($L5=""BIT"";$L5=""BOOL"";$BZ5=""DIG"");""METS_Lib.AlarmSettings.AssignSettingsDig(GVL_AlarmSettings.FactoryAlarmSettingsDigital[""&$BQ5&""],""&$BP5&"",""&OM(ELLER($BK5=""Yes"";HÖGER($AZ5;1)=""1"");""TRUE"";""FALSE"")&"",""&IFS(OCH(ELLER($AJ5=0;$AJ5="""");$K5=""NO"");""TRUE"";OCH(ELLER($AJ5=0;$AJ5="""");$K5=""NC"";$N5=""GVL_Physical"");""TRUE"";OCH(ELLER($AJ5=0;$AJ5="""");$K5=""NC"");""FALSE"";$AJ5=""NO"";""TRUE"";$AJ5=""NC"";""FALSE"";SANT;""TRUE"")&"",""&IFS($AI5=0;""0"";$AI5="""";""0"";SANT;$AI5)&"",""&IFS($AT5=""A"";""0"";$AT5=""B"";""1"";$AT5=""C"";""2"";$AT5=0;""0"";$AT5="""";""0"";SANT;""0"")&""); //""&$BW5;
+
+$BZ5=""ANA"";""METS_Lib.AlarmSettings.AssignSettingsAna(GVL_AlarmSettings.FactoryAlarmSettingsAnalogue[""&$BR5&""],""&$BP5&"",""&
+IFS(ELLER($BK5=""Yes"";OCH(EXTEXT($AZ5;5;1)=""1"";LÄNGD($AZ5)>=2));""TRUE"";$AK5=0;""TRUE"";$AK5="""";""TRUE"";SANT;""FALSE"")&"",""&IFS($AK5=0;""0"";$AK5="""";""0"";SANT;BYT.UT($AK5;"","";"".""))&"",""&IFS($AL5=0;""0"";$AL5="""";""0"";SANT;BYT.UT($AL5;"","";"".""))&"",""&
+IFS(ELLER($BK5=""Yes"";OCH(EXTEXT($AZ5;4;1)=""1"";LÄNGD($AZ5)>=3));""TRUE"";$AM5=0;""TRUE"";$AM5="""";""TRUE"";SANT;""FALSE"")&"",""&IFS($AM5=0;""0"";$AM5="""";""0"";SANT;BYT.UT($AM5;"","";"".""))&"",""&IFS($AN5=0;""0"";$AN5="""";""0"";SANT;BYT.UT($AN5;"","";"".""))&"",""&
+IFS(ELLER($BK5=""Yes"";OCH(EXTEXT($AZ5;3;1)=""1"";LÄNGD($AZ5)>=4));""TRUE"";$AO5=0;""TRUE"";$AO5="""";""TRUE"";SANT;""FALSE"")&"",""&IFS($AO5=0;""0"";$AO5="""";""0"";SANT;BYT.UT($AO5;"","";"".""))&"",""&IFS($AP5=0;""0"";$AP5="""";""0"";SANT;BYT.UT($AP5;"","";"".""))&"",""&
+IFS(ELLER($BK5=""Yes"";OCH(EXTEXT($AZ5;2;1)=""1"";LÄNGD($AZ5)>=5));""TRUE"";$AQ5=0;""TRUE"";$AQ5="""";""TRUE"";SANT;""FALSE"")&"",""&IFS($AQ5=0;""0"";$AQ5="""";""0"";SANT;BYT.UT($AQ5;"","";"".""))&"",""&IFS($AR5=0;""0"";$AR5="""";""0"";SANT;BYT.UT($AR5;"","";"".""))&"",""&
+""""&OM(ELLER($BK5=""Yes"";OCH(VÄNSTER($AZ5;1)=""1"";LÄNGD($AZ5)>=6));""TRUE"";""FALSE"")&"",5,""&
+
+OM(OMFEL(SÖK(""LL"";$I5);FALSKT);""FALSE"";""TRUE"")&"",""&OM(ELLER(OMFEL(SÖK(""LLL"";$I5);FALSKT);OCH(OMFEL(SÖK(""L"";$I5);FALSKT);ICKE(OMFEL(SÖK(""LL"";$I5);FALSKT));ICKE(OMFEL(SÖK(""LLL"";$I5);FALSKT))));""FALSE"";""TRUE"")&"",""&OM(ELLER(OMFEL(SÖK(""HHH"";$I5);FALSKT);OCH(OMFEL(SÖK(""H"";$I5);FALSKT);ICKE(OMFEL(SÖK(""HH"";$I5);FALSKT));ICKE(OMFEL(SÖK(""HHH"";$I5);FALSKT))));""FALSE"";""TRUE"")&"",""&OM(OMFEL(SÖK(""HH"";$I5);FALSKT);""FALSE"";""TRUE"")&"",""&OM($N5=""GVL_Physical"";""FALSE"";""TRUE"")&"",""&
+
+IFS($M5<>"""";""eUnit.""&
+IFS(
+HÖGER($M5;1)=""%"";""Percent"";
+$M5=""°"";""Degrees"";
+$M5=""°C"";""DegreesC"";
+$M5=""A"";""Ampere"";
+$M5=""A DC"";""AmpereDC"";
+HÖGER($M5;3)=""Bar"";""Bar"";
+$M5=""h"";""Hours"";
+$M5=""Hz"";""Hz"";
+$M5=""Knots"";""Knots"";
+$M5=""kW"";""kW"";
+$M5=""kVA"";""kVA"";
+$M5=""kVAh"";""kVAh"";
+$M5=""kVAr"";""kVAr"";
+$M5=""kVArh"";""kVArh"";
+$M5=""kWh"";""kWh"";
+$M5=""L/h"";""Lh"";
+$M5=""Nm"";""Nm"";
+$M5=""RPM"";""RPM"";
+$M5=""V"";""Volts"";
+$M5=""V AC"";""VoltsAC"";
+$M5=""V DC"";""VoltsDC"";
+HÖGER($M5;3)=""VDC"";""VoltsDC"";
+$M5=""mm"";""mm"";
+SANT;$M5
+);
+SANT;""eUnit.None"")
+&""); //""&$BW5&"" (""&OM($I5<>"""";$I5;"""")&"")""
+)";"=IFS(
+OCH(N5=""GVL_Physical"";D5=""D01"";BL5=""Yes"");""AnyConversion(""&""GVL_Physical_Transfer""&"".""&$BT5&"",""&$CL5&"");"";
+BL5=""Yes"";""AnyConversion(""&$N5&"".""&$BT5&"",""&$CL5&"");"";SANT;""""
+)";"=OM($BL5=""Yes"";MAX($CL$3:$CL4)+1;"""")";"=IFS(
+$BE5="""";"""";
+$BZ5="""";"""";
+ELLER($L5=""BIT"";$L5=""BOOL"");""AlarmSettings.AssignSettingsDig(GVL_AlarmSettings.AlarmSettingsDigital[""&$BQ5&""],""&$BP5&"",""&OM(ELLER($BK5=""Yes"";HÖGER($BE5;1)=""1"");""TRUE"";""FALSE"")&"",""&IFS(OCH(ELLER($AJ5=0;$AJ5="""");$K5=""NO"");""TRUE"";OCH(ELLER($AJ5=0;$AJ5="""");$K5=""NC"";$N5=""GVL_Physical"");""TRUE"";OCH(ELLER($AJ5=0;$AJ5="""");$K5=""NC"");""FALSE"";$AJ5=""NO"";""TRUE"";$AJ5=""NC"";""FALSE"";SANT;""TRUE"")&"",""&IFS($AI5=0;""0"";$AI5="""";""0"";SANT;$AI5)&"",""&IFS($AT5=""A"";""0"";$AT5=""B"";""1"";$AT5=""C"";""2"";$AT5=0;""0"";$AT5="""";""0"";SANT;""0"")&""); //""&$BW5;
+
+$L5<>""BOOL"";""AlarmSettings.AssignSettingsAna(GVL_AlarmSettings.AlarmSettingsAnalogue[""&$BR5&""],""&$BP5&"",""&
+IFS($AK5=0;""TRUE"";$AK5="""";""TRUE"";$BK5=""Yes"";""TRUE"";SANT;""FALSE"")&"",""&IFS($AK5=0;""0"";$AK5="""";""0"";SANT;BYT.UT($AK5;"","";"".""))&"",""&IFS($AL5=0;""0"";$AL5="""";""0"";SANT;BYT.UT($AL5;"","";"".""))&"",""&
+IFS($AM5=0;""TRUE"";$AM5="""";""TRUE"";$BK5=""Yes"";""TRUE"";SANT;""FALSE"")&"",""&IFS($AM5=0;""0"";$AM5="""";""0"";SANT;BYT.UT($AM5;"","";"".""))&"",""&IFS($AN5=0;""0"";$AN5="""";""0"";SANT;BYT.UT($AN5;"","";"".""))&"",""&
+IFS($AO5=0;""TRUE"";$AO5="""";""TRUE"";$BK5=""Yes"";""TRUE"";SANT;""FALSE"")&"",""&IFS($AO5=0;""0"";$AO5="""";""0"";SANT;BYT.UT($AO5;"","";"".""))&"",""&IFS($AP5=0;""0"";$AP5="""";""0"";SANT;BYT.UT($AP5;"","";"".""))&"",""&
+IFS($AQ5=0;""TRUE"";$AQ5="""";""TRUE"";$BK5=""Yes"";""TRUE"";SANT;""FALSE"")&"",""&IFS($AQ5=0;""0"";$AQ5="""";""0"";SANT;BYT.UT($AQ5;"","";"".""))&"",""&IFS($AR5=0;""0"";$AR5="""";""0"";SANT;BYT.UT($AR5;"","";"".""))&"",""&
+""""&OM(ELLER($BK5=""Yes"";OCH(VÄNSTER($BE5;1)=""1"";LÄNGD($BE5)>=6));""TRUE"";""FALSE"")&"",5,""&
+IFS($M5<>"""";""eUnit.""&
+IFS(
+HÖGER($M5;1)=""%"";""Percent"";
+$M5=""°"";""Degrees"";
+$M5=""°C"";""DegreesC"";
+$M5=""A"";""Ampere"";
+$M5=""A DC"";""AmpereDC"";
+HÖGER($M5;3)=""Bar"";""Bar"";
+$M5=""h"";""Hours"";
+$M5=""Hz"";""Hz"";
+$M5=""Knots"";""Knots"";
+$M5=""kW"";""kW"";
+$M5=""kVA"";""kVA"";
+$M5=""kVAh"";""kVAh"";
+$M5=""kVAr"";""kVAr"";
+$M5=""kVArh"";""kVArh"";
+$M5=""kWh"";""kWh"";
+$M5=""L/h"";""Lh"";
+$M5=""Nm"";""Nm"";
+$M5=""RPM"";""RPM"";
+$M5=""V"";""Volts"";
+$M5=""V AC"";""VoltsAC"";
+$M5=""V DC"";""VoltsDC"";
+HÖGER($M5;3)=""VDC"";""VoltsDC"";
+$M5=""mm"";""mm"";
+SANT;$M5
+);
+SANT;""eUnit.None"")
+&""); //""&$BW5
+)";"=IFS(
+$BF5="""";"""";
+$L5=""BOOL"";""BatteryData[""&HÖGER($B5;1)&""]""&"".""&$CO5&"" := ""&OM($K5=""NC"";""NOT"";"""")&"" BCInputData[""&$BF5-30000+0-CQ5&""].0;"";
+ELLER(HÖGER($H5;3)=""404"";$L5=""UDINT"";$L5=""DWORD"";$L5=""DINT"");""Pack2Words_to_mem(pDest:=ADR(""&""BatteryData[""&HÖGER($B5;1)&""]""&"".""&$CO5&""),w1:=BCInputData[""&$BF5-30000+0-CQ5&""],w2:=BCInputData[""&$BF5-30000+1-CQ5&""]);"";
+$L5<>""WORD"";""BatteryData[""&HÖGER($B5;1)&""]""&"".""&$CO5&"" := WORD_TO_""&$L5&""(BCInputData[""&$BF5-30000+0-CQ5&""]);""
+)";"=IFS(
+SANT;
+BYT.UT(BYT.UT(BYT.UT(BYT.UT(BYT.UT(BYT.UT(BYT.UT(BYT.UT(BYT.UT(BYT.UT(BYT.UT(BYT.UT(BYT.UT(BYT.UT(BYT.UT(BYT.UT(BYT.UT(BYT.UT(BYT.UT(BYT.UT(RENSA($C5);""?"";"""");"" "";""_"");""("";""_"");""%"";""Percent"");"")"";""_"");""ö"";""o"");""ä"";""a"");""å"";""a"");""."";"""");""/"";""_"");""-"";""_"");"","";"""");"":"";""_"");""___"";""_"");""__"";""_"");""#"";""_"");""&"";""_"");""___"";""_"");""__"";""_"");""_:"";"""")
+)";;;"=IFS(
+J5=""DI"";LETARAD(D5&""_""&F5;'[25424-852-61 Internal IO-list.xlsx]Card Offsets'!$F$3:$S$203;6;FALSKT);
+OCH(J5=""DO"";LETARAD(D5&""_""&F5;'[25424-852-61 Internal IO-list.xlsx]Card Offsets'!$F$3:$S$203;14;FALSKT)=""Yes"");LETARAD(D5&""_""&F5;'[25424-852-61 Internal IO-list.xlsx]Card Offsets'!$F$3:$S$203;8;FALSKT);
+J5=""DO"";LETARAD(D5&""_""&F5;'[25424-852-61 Internal IO-list.xlsx]Card Offsets'!$F$3:$S$203;8;FALSKT)-512;
+L5<>""BOOL"";""""
+)";"=IFS(
+J5=""DI"";LETARAD(D5&""_""&F5;'[25424-852-61 Internal IO-list.xlsx]Card Offsets'!$F$3:$S$203;7;FALSKT);
+OCH(J5=""DO"";LETARAD(D5&""_""&F5;'[25424-852-61 Internal IO-list.xlsx]Card Offsets'!$F$3:$S$203;14;FALSKT)=""Yes"");LETARAD(D5&""_""&F5;'[25424-852-61 Internal IO-list.xlsx]Card Offsets'!$F$3:$S$203;9;FALSKT);
+J5=""DO"";LETARAD(D5&""_""&F5;'[25424-852-61 Internal IO-list.xlsx]Card Offsets'!$F$3:$S$203;9;FALSKT)-512;
+L5<>""BOOL"";""""
+)";"=IFS(J5=""DI"";LETARAD(D5&""_""&F5;'[25424-852-61 Internal IO-list.xlsx]Card Offsets'!$F$3:$U$203;15;FALSKT);
+J5=""DO"";LETARAD(D5&""_""&F5;'[25424-852-61 Internal IO-list.xlsx]Card Offsets'!$F$3:$U$203;16;FALSKT);
+L5<>""BOOL"";"""")";"=IFS(J5=""DI"";LETARAD(D5&""_""&F5;'[25424-852-61 Internal IO-list.xlsx]Card Offsets'!$F$3:$U$203;3;FALSKT);
+J5=""DO"";LETARAD(D5&""_""&F5;'[25424-852-61 Internal IO-list.xlsx]Card Offsets'!$F$3:$U$203;5;FALSKT);
+L5<>""BOOL"";"""")";"=IFS(
+M5<>""GVL_Physical"";"""";
+ELLER(LETARAD(H5&""_""&I5;'[25424-852-61 Internal IO-list.xlsx]Card Offsets'!$F$3:$S$203;14;FALSKT)=""no"";LETARAD(H5&""_""&I5;'[25424-852-61 Internal IO-list.xlsx]Card Offsets'!$F$3:$S$203;14;FALSKT)="""");"""";
+K5=""750-495"";""!MANUALLY INSERT!"";
+H5="""";""!ERROR Column H!"";
+J5>16;""!ERROR column J!"";
+
+OCH((D5&""_""&F5)=LETARAD(D5&""_""&F5;'[25424-852-61 Internal IO-list.xlsx]Card Offsets'!$F$3:$S$203;1;FALSKT);J5=""DI"";(Z5<9);
+(Y5<9)
+);""%IX""&W5*2&"".""&G5-1;
+
+OCH((D5&""_""&F5)=LETARAD(D5&""_""&F5;'[25424-852-61 Internal IO-list.xlsx]Card Offsets'!$F$3:$S$203;1;FALSKT);J5=""DI"";(CU5=""15"");CT5=""8"");
+""%IX""&(CS5*2)+1&"".""&G5-1;
+
+OCH((D5&""_""&F5)=LETARAD(D5&""_""&F5;'[25424-852-61 Internal IO-list.xlsx]Card Offsets'!$F$3:$S$203;1;FALSKT);J5=""DO"";(CU5<9);
+(CT5<9)
+);""%QX""&CR5*2&"".""&G5-1;
+
+OCH((D5&""_""&F5)=LETARAD(D5&""_""&F5;'[25424-852-61 Internal IO-list.xlsx]Card Offsets'!$F$3:$S$203;1;FALSKT);J5=""DO"";CT5=""8"";CU5>8);
+""%QX""&(CS5*2)+1&"".""&G5-1;
+
+
+
+
+OCH((D5&""_""&F5)=LETARAD(D5&""_""&F5;'[25424-852-61 Internal IO-list.xlsx]Card Offsets'!$F$3:$S$203;1;FALSKT);J5=""DI"";G5<9);""%IX""&LETARAD(D5&""_""&F5;'[25424-852-61 Internal IO-list.xlsx]Card Offsets'!$F$3:$S$203;6;FALSKT)*2&"".""&G5-1;
+OCH((D5&""_""&F5)=LETARAD(D5&""_""&F5;'[25424-852-61 Internal IO-list.xlsx]Card Offsets'!$F$3:$S$203;1;FALSKT);J5=""DI"";G5>8;G5<17);""%IX""&LETARAD(D5&""_""&F5;'[25424-852-61 Internal IO-list.xlsx]Card Offsets'!$F$3:$S$203;6;FALSKT)*2+1&"".""&G5-9;
+OCH((D5&""_""&F5)=LETARAD(D5&""_""&F5;'[25424-852-61 Internal IO-list.xlsx]Card Offsets'!$F$3:$S$203;1;FALSKT);J5=""AI"");""%IW""&(LETARAD(D5&""_""&F5;'[25424-852-61 Internal IO-list.xlsx]Card Offsets'!$F$3:$S$203;6;FALSKT)+G5-1);
+OCH((D5&""_""&F5)=LETARAD(D5&""_""&F5;'[25424-852-61 Internal IO-list.xlsx]Card Offsets'!$F$3:$S$203;1;FALSKT);J5=""DO"";G5<9);""%QX""&LETARAD(D5&""_""&F5;'[25424-852-61 Internal IO-list.xlsx]Card Offsets'!$F$3:$S$203;8;FALSKT)*2&"".""&G5-1;
+OCH((D5&""_""&F5)=LETARAD(D5&""_""&F5;'[25424-852-61 Internal IO-list.xlsx]Card Offsets'!$F$3:$S$203;1;FALSKT);J5=""DO"";G5>8;G5<17);""%QX""&LETARAD(D5&""_""&F5;'[25424-852-61 Internal IO-list.xlsx]Card Offsets'!$F$3:$S$203;8;FALSKT)*2+1&"".""&G5-9;
+OCH((D5&""_""&F5)=LETARAD(D5&""_""&F5;'[25424-852-61 Internal IO-list.xlsx]Card Offsets'!$F$3:$S$203;1;FALSKT);J5=""AO"");""%QW""&(LETARAD(D5&""_""&F5;'[25424-852-61 Internal IO-list.xlsx]Card Offsets'!$F$3:$S$203;8;FALSKT)+G5-1)
+
+)";;

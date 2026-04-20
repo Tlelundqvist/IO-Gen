@@ -1,0 +1,528 @@
+from __future__ import annotations
+
+from io import BytesIO
+
+import pandas as pd
+import streamlit as st
+
+from addressing import WAGO_CARD_SPECS, card_from_type, derive_channel_address
+from generator import render_project
+from mapping import dataframe_to_signals, enhance_mapping_from_values, rows_to_signals, suggest_mapping
+from models import ChannelAssignment, ColumnMapping, GenerationProfile, HardwareCard, Project, Severity, Signal, SignalCategory, SignalType
+from parser import read_tabular_file, read_with_header_row
+from rules import profile_legacy, profile_minimal, profile_wago_standard
+from storage import load_mapping_profiles, load_project, save_mapping_profile, save_project
+from validation import validate_hardware, validate_project, validation_summary
+
+
+st.set_page_config(page_title="WAGO GVL Generator", layout="wide")
+
+
+MODEL_FIELDS = [
+    "name",
+    "description",
+    "plc_data_type",
+    "signal_type",
+    "signal_category",
+    "direction",
+    "group",
+    "address",
+    "normal_state",
+    "engineering_unit",
+    "system",
+    "component",
+    "signal",
+    "target_gvl",
+    "notes",
+]
+
+
+def project() -> Project:
+    if "project" not in st.session_state:
+        st.session_state.project = Project()
+    return st.session_state.project
+
+
+def set_project(value: Project) -> None:
+    st.session_state.project = value
+
+
+def signal_rows(signals: list[Signal]) -> pd.DataFrame:
+    return pd.DataFrame(
+        [
+            {
+                "selected": False,
+                "include_in_output": signal.include_in_output,
+                "name": signal.name,
+                "description": signal.description,
+                "plc_data_type": signal.plc_data_type,
+                "signal_type": signal.signal_type.value,
+                "signal_category": signal.signal_category.value,
+                "direction": signal.direction.value,
+                "group": signal.group,
+                "address": signal.address,
+                "normal_state": signal.normal_state,
+                "raw_enabled": signal.raw_enabled,
+                "scaling_enabled": signal.scaling_enabled,
+                "fault_alarm_enabled": signal.fault_alarm_enabled,
+                "engineering_unit": signal.engineering_unit,
+                "system": signal.system,
+                "component": signal.component,
+                "signal": signal.signal,
+                "target_gvl": signal.target_gvl,
+                "notes": signal.notes,
+                "source_row_index": signal.source_row_index,
+            }
+            for signal in signals
+        ]
+    )
+
+
+
+def mapping_editor(df: pd.DataFrame, mapping: ColumnMapping) -> ColumnMapping:
+    rows = []
+    for column in df.columns:
+        rows.append({"Source column": column, "Field": mapping.source_to_field.get(column, "")})
+    edited = st.data_editor(
+        pd.DataFrame(rows),
+        use_container_width=True,
+        hide_index=True,
+        column_config={"Field": st.column_config.SelectboxColumn("Field", options=[""] + MODEL_FIELDS)},
+        key="mapping_editor",
+    )
+    return ColumnMapping(
+        source_to_field={row["Source column"]: row["Field"] for _, row in edited.iterrows() if row["Field"]},
+        profile_name=mapping.profile_name,
+        header_row_index=mapping.header_row_index,
+    )
+
+
+def profile_controls(profile: GenerationProfile) -> GenerationProfile:
+    profile_names = ["WAGO Standard", "Legacy Compatible", "Minimal"]
+    current_name = profile.name if profile.name in profile_names else "Legacy Compatible" if profile.legacy_compatible else "WAGO Standard"
+    selected = st.selectbox("Generation profile", profile_names, index=profile_names.index(current_name))
+    factories = {"WAGO Standard": profile_wago_standard, "Legacy Compatible": profile_legacy, "Minimal": profile_minimal}
+    updated = factories[selected]()
+    base = profile if profile.name == selected else updated
+    updated.default_gvl_name = st.text_input("Default GVL name", value=base.default_gvl_name or updated.default_gvl_name)
+    updated.grouping_strategy = st.selectbox(
+        "Grouping strategy",
+        ["one_gvl", "by_signal_type", "by_group", "by_target_gvl"],
+        index=["one_gvl", "by_signal_type", "by_group", "by_target_gvl"].index(base.grouping_strategy) if base.grouping_strategy in ["one_gvl", "by_signal_type", "by_group", "by_target_gvl"] else 0,
+    )
+    updated.include_addresses = st.checkbox("Emit AT addresses", value=base.include_addresses)
+    updated.include_raw_for_ai = st.checkbox("Emit RAW variables for analog inputs", value=base.include_raw_for_ai)
+    updated.require_raw_for_ai = st.checkbox("Require RAW for analog inputs", value=base.require_raw_for_ai)
+    updated.include_symbol_none_on_raw = st.checkbox("Hide RAW variables from symbol export", value=base.include_symbol_none_on_raw)
+    updated.alarms.emit_fault_alarm_for_ai = st.checkbox("Emit AI sensor fault alarm variables", value=base.alarms.emit_fault_alarm_for_ai)
+    updated.scaling.emit_helpers = st.checkbox("Emit scaling helper variables", value=base.scaling.emit_helpers)
+    updated.emit_nc_no_comments = st.checkbox("Emit NC/NO comments", value=base.emit_nc_no_comments)
+    updated.naming.raw_pattern = st.text_input("RAW naming pattern", value=base.naming.raw_pattern)
+    updated.naming.alarm_pattern = st.text_input("Alarm naming pattern", value=base.naming.alarm_pattern)
+    updated.comments.pattern = st.text_input("Comment pattern", value=base.comments.pattern)
+    return updated
+
+
+def import_tab() -> None:
+    current = project()
+    st.subheader("Import IO list")
+    upload = st.file_uploader("Excel or CSV file", type=["xlsx", "xls", "xlsm", "csv"])
+    load_json = st.file_uploader("Or load saved project JSON", type=["json"])
+    if load_json:
+        set_project(load_project(load_json))
+        st.success("Project loaded.")
+        st.rerun()
+    if not upload:
+        st.info("Upload an IO list to begin. CSV and Excel workbooks are supported.")
+        return
+
+    data = upload.getvalue()
+    workbook = read_tabular_file(BytesIO(data), upload.name)
+    sheet_name = st.selectbox("Sheet", list(workbook.sheets.keys()))
+    header_row = st.number_input("Header row number", min_value=1, value=1, help="Use this when exports contain title rows above the real headers.")
+    df = read_with_header_row(BytesIO(data), sheet_name, int(header_row) - 1, upload.name)
+    st.session_state.raw_df = df
+    st.write("Preview")
+    st.dataframe(df.head(30), use_container_width=True)
+    if st.button("Use this sheet"):
+        current.raw_preview_columns = list(df.columns)
+        current.mapping = enhance_mapping_from_values(df, suggest_mapping(df.columns))
+        set_project(current)
+        st.success("Sheet loaded and mapping suggestions created.")
+
+
+def mapping_tab() -> None:
+    current = project()
+    df = st.session_state.get("raw_df")
+    if df is None:
+        st.info("Import a file first.")
+        return
+    st.subheader("Column mapping")
+    profiles = load_mapping_profiles()
+    if profiles:
+        selected = st.selectbox("Load mapping preset", [""] + [profile.profile_name for profile in profiles])
+        if selected:
+            current.mapping = next(profile for profile in profiles if profile.profile_name == selected)
+    current.mapping = mapping_editor(df, current.mapping)
+    current.mapping.profile_name = st.text_input("Mapping preset name", value=current.mapping.profile_name)
+    col1, col2 = st.columns(2)
+    if col1.button("Parse signals"):
+        current.signals = dataframe_to_signals(df, current.mapping)
+        set_project(current)
+        st.success(f"Parsed {len(current.signals)} signals.")
+    if col2.button("Save mapping preset"):
+        path = save_mapping_profile(current.mapping)
+        st.success(f"Saved preset: {path}")
+
+
+def signals_tab() -> None:
+    current = project()
+    st.subheader("Signals")
+    if not current.signals:
+        st.info("Parse mapped rows first, or add a signal manually.")
+    search = st.text_input("Search", "")
+    type_filter = st.multiselect("Signal type", [item.value for item in SignalType])
+    group_values = sorted({signal.group for signal in current.signals if signal.group})
+    group_filter = st.multiselect("Group", group_values)
+    show_invalid_only = st.checkbox("Show only invalid rows")
+    invalid_indexes = {issue.row_index for issue in validate_project(current) if issue.severity == Severity.ERROR and issue.row_index is not None}
+    rows = signal_rows(current.signals)
+    filtered = rows
+    if search and not rows.empty:
+        filtered = filtered[filtered.astype(str).apply(lambda row: row.str.contains(search, case=False, regex=False).any(), axis=1)]
+    if type_filter and not filtered.empty:
+        filtered = filtered[filtered["signal_type"].isin(type_filter)]
+    if group_filter and not filtered.empty:
+        filtered = filtered[filtered["group"].isin(group_filter)]
+    if show_invalid_only and not filtered.empty:
+        filtered = filtered[filtered["source_row_index"].isin(invalid_indexes)]
+    st.caption(f"Showing {len(filtered)} of {len(rows)} signals")
+    edited = st.data_editor(
+        filtered,
+        use_container_width=True,
+        num_rows="dynamic",
+        column_config={
+            "signal_category": st.column_config.SelectboxColumn("Category", options=[item.value for item in SignalCategory]),
+            "signal_type": st.column_config.SelectboxColumn("Signal type", options=[item.value for item in SignalType]),
+            "include_in_output": st.column_config.CheckboxColumn("Include"),
+            "selected": st.column_config.CheckboxColumn("Select"),
+            "raw_enabled": st.column_config.CheckboxColumn("RAW"),
+            "scaling_enabled": st.column_config.CheckboxColumn("Scaling"),
+            "fault_alarm_enabled": st.column_config.CheckboxColumn("Alarm"),
+        },
+        key="signals_editor",
+    )
+    selected_indexes = set(edited[edited["selected"]].index.tolist()) if "selected" in edited.columns and not edited.empty else set()
+    if st.button("Apply table edits"):
+        if search or type_filter or group_filter or show_invalid_only:
+            merged = rows.copy()
+            for idx, row in edited.iterrows():
+                merged.loc[idx] = row
+            current.signals = rows_to_signals(merged, current.signals)
+        else:
+            current.signals = rows_to_signals(edited, current.signals)
+        set_project(current)
+        st.success("Signal edits applied.")
+    with st.expander("Bulk edit filtered rows"):
+        st.caption("Select rows in the table above, then apply a bulk edit. If nothing is selected, the edit applies to all currently filtered rows.")
+        include = st.selectbox("Include in output", ["No change", "Include", "Exclude"])
+        signal_type = st.selectbox("Set signal type", ["No change"] + [item.value for item in SignalType])
+        group = st.text_input("Set group")
+        if st.button("Apply bulk edit"):
+            indexes = selected_indexes or set(filtered.index.tolist())
+            for idx, signal in enumerate(current.signals):
+                if idx in indexes:
+                    if include == "Include":
+                        signal.include_in_output = True
+                    if include == "Exclude":
+                        signal.include_in_output = False
+                    if signal_type != "No change":
+                        signal.signal_type = SignalType(signal_type)
+                    if group:
+                        signal.group = group
+            set_project(current)
+            st.success("Bulk edit applied.")
+    if st.button("Add blank signal"):
+        current.signals.append(Signal(name="NewSignal", plc_data_type="BOOL"))
+        set_project(current)
+        st.rerun()
+
+
+def validation_tab() -> None:
+    current = project()
+    st.subheader("Validation")
+    issues = validate_project(current)
+    summary = validation_summary(issues)
+    st.metric("Errors", summary["errors"])
+    st.metric("Warnings", summary["warnings"])
+    st.metric("Suggestions", summary["suggestions"])
+    if not issues:
+        st.success("No validation issues.")
+        return
+    df = pd.DataFrame([{**issue.__dict__, "severity": issue.severity.value} for issue in issues])
+    severity = st.multiselect("Severity", ["error", "warning", "info"], default=["error", "warning", "info"])
+    st.dataframe(df[df["severity"].isin(severity)], use_container_width=True, hide_index=True)
+    row = st.number_input("Jump to source row", min_value=0, value=0, help="Use this row number in the Signals tab filter/search to find the affected signal.")
+    if st.button("Show row details"):
+        matches = [signal for signal in current.signals if signal.source_row_index == row]
+        st.json(matches[0].source_metadata if matches else {"message": "No matching source row."})
+
+
+def hardware_tab() -> None:
+    current = project()
+    st.subheader("Hardware configuration")
+    st.caption("Define IO cards, assign signals to channels. Addresses are derived automatically on generation.")
+
+    # ------------------------------------------------------------------
+    # Add card
+    # ------------------------------------------------------------------
+    known_types = list(WAGO_CARD_SPECS.keys())
+    with st.expander("Add hardware card", expanded=not bool(current.hardware_cards)):
+        col1, col2, col3 = st.columns(3)
+        with col1:
+            new_type = st.selectbox("Card type", known_types, key="hw_new_type")
+        with col2:
+            new_slot = st.number_input("Slot", min_value=0, value=0, step=1, key="hw_new_slot")
+        with col3:
+            new_rack = st.number_input("Rack", min_value=0, value=0, step=1, key="hw_new_rack")
+        new_desc = st.text_input("Description (optional)", key="hw_new_desc")
+
+        ch_count, sig_type = WAGO_CARD_SPECS[new_type]
+        st.caption(f"{ch_count} channels · {sig_type.value}")
+
+        occupied = {(c.rack, c.slot) for c in current.hardware_cards}
+        slot_conflict = (int(new_rack), int(new_slot)) in occupied
+        if slot_conflict:
+            st.warning(f"Rack {int(new_rack)} / Slot {int(new_slot)} is already occupied.")
+
+        if st.button("Add card", key="hw_add", disabled=slot_conflict):
+            new_card = card_from_type(new_type, int(new_slot), int(new_rack), new_desc)
+            current.hardware_cards = current.hardware_cards + [new_card]
+            set_project(current)
+            st.rerun()
+
+    if not current.hardware_cards:
+        st.info("No hardware cards configured. Add a card above.")
+        return
+
+    # ------------------------------------------------------------------
+    # Overview table
+    # ------------------------------------------------------------------
+    sorted_cards = sorted(current.hardware_cards, key=lambda c: (c.rack, c.slot))
+    st.dataframe(
+        pd.DataFrame([
+            {
+                "Rack": c.rack,
+                "Slot": c.slot,
+                "Type": c.card_type,
+                "Channels": c.channel_count,
+                "Signal type": c.signal_type.value,
+                "Description": c.description,
+            }
+            for c in sorted_cards
+        ]),
+        use_container_width=True,
+        hide_index=True,
+    )
+
+    # ------------------------------------------------------------------
+    # Hardware validation summary
+    # ------------------------------------------------------------------
+    hw_issues = validate_hardware(current)
+    if hw_issues:
+        from models import Severity as _Sev
+        n_err = sum(1 for i in hw_issues if i.severity == _Sev.ERROR)
+        n_warn = sum(1 for i in hw_issues if i.severity == _Sev.WARNING)
+        parts = []
+        if n_err:
+            parts.append(f"{n_err} error(s)")
+        if n_warn:
+            parts.append(f"{n_warn} warning(s)")
+        st.error(f"Hardware configuration: {', '.join(parts)}. Save will still work — resolve before generating.")
+        for issue in hw_issues:
+            icon = "🔴" if issue.severity == _Sev.ERROR else "🟡"
+            ch_label = f" ch {issue.channel_index}" if issue.channel_index is not None else ""
+            card_label = next(
+                (f"{c.card_type} (rack {c.rack}, slot {c.slot})"
+                 for c in current.hardware_cards if c.id == issue.card_id),
+                issue.card_id or "unknown card",
+            )
+            st.caption(f"{icon} **{card_label}{ch_label}** — {issue.message}")
+
+    # ------------------------------------------------------------------
+    # Signal display-name lookup (collision-safe)
+    # ------------------------------------------------------------------
+    id_to_display: dict[str, str] = {}
+    display_to_id: dict[str, str] = {}
+    name_seen: dict[str, int] = {}
+    for sig in current.signals:
+        base = sig.name.strip() if sig.name.strip() else f"(unnamed {sig.id[:6]})"
+        count = name_seen.get(base, 0)
+        name_seen[base] = count + 1
+        display = base if count == 0 else f"{base} [{count}]"
+        id_to_display[sig.id] = display
+        display_to_id[display] = sig.id
+    signal_options = ["— unassigned —"] + list(id_to_display.values())
+
+    # Existing assignment lookup: (card_id, channel_index) → signal_id
+    assignment_lookup: dict[tuple[str, int], str] = {
+        (a.card_id, a.channel_index): a.signal_id
+        for a in current.channel_assignments
+    }
+
+    # Validation issue lookup: (card_id, channel_index) → list[HardwareIssue]
+    issues_by_channel: dict[tuple[str, int | None], list] = {}
+    for _issue in hw_issues:
+        _key = (_issue.card_id, _issue.channel_index)
+        issues_by_channel.setdefault(_key, []).append(_issue)
+
+    # ------------------------------------------------------------------
+    # Per-card expanders — render dropdowns, collect pending assignments
+    # ------------------------------------------------------------------
+    st.divider()
+    new_assignments: list[ChannelAssignment] = []
+
+    for card in sorted_cards:
+        assigned_count = sum(
+            1 for a in current.channel_assignments if a.card_id == card.id
+        )
+        label = (
+            f"Rack {card.rack} · Slot {card.slot} · {card.card_type}"
+            + (f" — {card.description}" if card.description else "")
+            + f"  ({assigned_count}/{card.channel_count} assigned)"
+        )
+
+        with st.expander(label):
+            if st.button("Remove card", key=f"hw_remove_{card.id}"):
+                current.hardware_cards = [c for c in current.hardware_cards if c.id != card.id]
+                current.channel_assignments = [
+                    a for a in current.channel_assignments if a.card_id != card.id
+                ]
+                set_project(current)
+                st.rerun()
+
+            if card.channel_count == 0:
+                st.warning("Channel count is 0 — no channels to assign.")
+                continue
+
+            st.caption(f"{card.channel_count} channels · {card.signal_type.value} · "
+                       f"addresses derived from rack/slot configuration")
+
+            for ch_idx in range(card.channel_count):
+                current_sig_id = assignment_lookup.get((card.id, ch_idx), "")
+                current_display = id_to_display.get(current_sig_id, "")
+                default_idx = (
+                    signal_options.index(current_display)
+                    if current_display in signal_options
+                    else 0
+                )
+                col_ch, col_sig, col_addr = st.columns([1, 4, 2])
+                with col_ch:
+                    st.markdown(f"**Ch {ch_idx}**")
+                with col_sig:
+                    selected_display = st.selectbox(
+                        f"Signal",
+                        options=signal_options,
+                        index=default_idx,
+                        key=f"hw_ch_{card.id}_{ch_idx}",
+                        label_visibility="collapsed",
+                    )
+                with col_addr:
+                    addr = derive_channel_address(card, ch_idx, sorted_cards)
+                    st.code(addr, language=None)
+                ch_issues = issues_by_channel.get((card.id, ch_idx), [])
+                for _ci in ch_issues:
+                    st.warning(_ci.message, icon="⚠️")
+                sig_id = display_to_id.get(selected_display, "")
+                if sig_id:
+                    new_assignments.append(
+                        ChannelAssignment(
+                            card_id=card.id,
+                            channel_index=ch_idx,
+                            signal_id=sig_id,
+                        )
+                    )
+
+    # ------------------------------------------------------------------
+    # Save
+    # ------------------------------------------------------------------
+    st.divider()
+    col_save, col_status = st.columns([1, 3])
+    with col_save:
+        if st.button("Save channel assignments", type="primary", key="hw_save"):
+            current.channel_assignments = new_assignments
+            set_project(current)
+            st.success(f"Saved {len(new_assignments)} assignment(s).")
+    with col_status:
+        if current.channel_assignments:
+            st.caption(
+                f"{len(current.channel_assignments)} channel(s) currently assigned across "
+                f"{len(current.hardware_cards)} card(s)."
+            )
+        else:
+            st.caption("No channels assigned yet. Use the dropdowns above and click Save.")
+
+
+def generate_tab() -> None:
+    current = project()
+    st.subheader("Generate GVL")
+    current.generation_profile = profile_controls(current.generation_profile)
+
+    if current.hardware_cards and current.channel_assignments:
+        st.info(
+            f"Hardware addressing active: {len(current.channel_assignments)} channel(s) "
+            f"resolved from hardware configuration. Manual addresses on assigned signals "
+            f"are overridden for this output."
+        )
+
+    outputs = render_project(current)
+    if not outputs:
+        st.info("No included signals to generate.")
+        return
+    for block_name, code in outputs.items():
+        st.markdown(f"**{block_name}**")
+        st.code(code, language="pascal")
+        st.download_button(f"Export {block_name}.gvl", code, file_name=f"{block_name}.gvl", mime="text/plain")
+    with st.expander("Compatibility review"):
+        legacy_project = Project(name=current.name, signals=current.signals, mapping=current.mapping, generation_profile=profile_legacy())
+        clean_project = Project(name=current.name, signals=current.signals, mapping=current.mapping, generation_profile=profile_wago_standard())
+        st.write("Legacy-compatible output blocks:", ", ".join(render_project(legacy_project).keys()) or "none")
+        st.write("Clean output blocks:", ", ".join(render_project(clean_project).keys()) or "none")
+        st.caption("Review naming, RAW variables, NC/NO comments, hidden symbol attributes, and alarm helpers before importing into CODESYS.")
+
+
+def settings_tab() -> None:
+    current = project()
+    st.subheader("Project settings")
+    current.name = st.text_input("Project name", value=current.name)
+    current.notes = st.text_area("Notes", value=current.notes)
+    path = st.text_input("Save path", value=f"{current.name.replace(' ', '_')}.json")
+    if st.button("Save project JSON"):
+        save_project(current, path)
+        st.success(f"Saved {path}")
+    st.markdown("**Packaging note**")
+    st.write("Package later with PyInstaller: `pyinstaller --noconfirm --onefile --add-data \"templates;templates\" app.py`.")
+
+
+def main() -> None:
+    st.title("WAGO CODESYS GVL Generator")
+    st.caption("Local-first IO import, validation, and Structured Text generation.")
+    tabs = st.tabs(["Import", "Mapping", "Signals", "Hardware", "Validation", "Generate", "Settings"])
+    with tabs[0]:
+        import_tab()
+    with tabs[1]:
+        mapping_tab()
+    with tabs[2]:
+        signals_tab()
+    with tabs[3]:
+        hardware_tab()
+    with tabs[4]:
+        validation_tab()
+    with tabs[5]:
+        generate_tab()
+    with tabs[6]:
+        settings_tab()
+
+
+if __name__ == "__main__":
+    main()
