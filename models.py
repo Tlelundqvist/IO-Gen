@@ -222,6 +222,11 @@ class HardwareCard:
     slot: int = 0
     signal_type: SignalType = SignalType.DI
     channel_count: int = 0
+    manufacturer: str = ""
+    variant: str = "standard"
+    library_key: str = ""
+    library_signature: str = ""
+    library_snapshot: dict[str, Any] = field(default_factory=dict)
 
 
 @dataclass

@@ -8,8 +8,22 @@ from io import BytesIO
 import pandas as pd
 import streamlit as st
 
-from addressing import WAGO_CARD_SPECS, card_from_type, derive_channel_address
+from addressing import derive_channel_address
 from generator import render_project
+from hardware_library import (
+    HardwareDefinition,
+    accept_library_snapshot,
+    card_from_definition,
+    changed_library_cards,
+    definition_from_dict,
+    definitions_by_key,
+    export_hardware_library_csv,
+    import_hardware_library_csv,
+    load_hardware_library,
+    next_variant_name,
+    save_hardware_library,
+    sync_cards_from_library,
+)
 from mapping import dataframe_to_signals, enhance_mapping_from_values, rows_to_signals, suggest_mapping
 from models import ChannelAssignment, ColumnMapping, Direction, GenerationProfile, HardwareCard, Project, Severity, Signal, SignalCategory, SignalType
 from parser import read_tabular_file, read_with_header_row
@@ -107,6 +121,23 @@ def mapping_editor(df: pd.DataFrame, mapping: ColumnMapping) -> ColumnMapping:
     )
 
 
+def hardware_definition_rows(definitions: list[HardwareDefinition]) -> pd.DataFrame:
+    return pd.DataFrame([definition.to_dict() for definition in definitions])
+
+
+def rows_to_hardware_definitions(rows: pd.DataFrame) -> list[HardwareDefinition]:
+    definitions: list[HardwareDefinition] = []
+    for _, row in rows.fillna("").iterrows():
+        if not str(row.get("card_type", "")).strip():
+            continue
+        definitions.append(definition_from_dict(row.to_dict()))
+    return definitions
+
+
+def hardware_display_name(definition: HardwareDefinition) -> str:
+    return f"{definition.manufacturer} {definition.card_type} ({definition.variant})"
+
+
 def profile_controls(profile: GenerationProfile) -> GenerationProfile:
     profile_names = ["WAGO Standard", "Legacy Compatible", "Minimal"]
     current_name = profile.name if profile.name in profile_names else "Legacy Compatible" if profile.legacy_compatible else "WAGO Standard"
@@ -168,7 +199,11 @@ def mapping_tab() -> None:
     current = project()
     df = st.session_state.get("raw_df")
     if df is None:
-        st.info("Import a file first.")
+        st.info(
+            "Upload an Excel or CSV file in the Import tab first, then click "
+            "'Use this sheet'. Saved project JSON can restore signals, but it "
+            "does not restore the raw table needed for column mapping."
+        )
         return
     st.subheader("Column mapping")
     profiles = load_mapping_profiles()
@@ -330,8 +365,303 @@ def validation_tab() -> None:
         st.json(matches[0].source_metadata if matches else {"message": "No matching source row."})
 
 
+def hardware_library_tab() -> None:
+    st.subheader("Hardware library")
+    st.caption("Manage reusable IO card definitions across manufacturers. The Hardware tab uses this library.")
+
+    definitions = load_hardware_library()
+
+    with st.expander("Import CSV"):
+        st.write("CSV columns: manufacturer, card_type, variant, description, channel_count, signal_type")
+        uploaded = st.file_uploader("Hardware CSV", type=["csv"], key="hardware_library_import")
+        duplicate_policy = st.selectbox(
+            "If a card already exists",
+            ["overwrite", "variant", "skip"],
+            format_func={
+                "overwrite": "Save over existing",
+                "variant": "Import as variant",
+                "skip": "Skip duplicate",
+            }.get,
+            key="hardware_library_duplicate_policy",
+        )
+        if uploaded and st.button("Import hardware CSV", key="hardware_library_import_button"):
+            try:
+                imported = import_hardware_library_csv(
+                    uploaded.getvalue().decode("utf-8-sig"),
+                    definitions,
+                    duplicate_policy=duplicate_policy,
+                )
+            except Exception as exc:
+                st.error(f"Could not import hardware CSV: {exc}")
+            else:
+                save_hardware_library(imported)
+                st.success(f"Imported hardware library with {len(imported)} card definition(s).")
+                st.rerun()
+
+    edited = st.data_editor(
+        hardware_definition_rows(definitions),
+        use_container_width=True,
+        hide_index=True,
+        num_rows="dynamic",
+        column_config={
+            "manufacturer": st.column_config.TextColumn("Manufacturer", required=True),
+            "card_type": st.column_config.TextColumn("Card type", required=True),
+            "variant": st.column_config.TextColumn("Variant"),
+            "description": st.column_config.TextColumn("Description"),
+            "channel_count": st.column_config.NumberColumn("Channels", min_value=0, step=1, required=True),
+            "signal_type": st.column_config.SelectboxColumn("Signal type", options=[item.value for item in SignalType], required=True),
+        },
+        key="hardware_library_editor",
+    )
+
+    col_save, col_export = st.columns(2)
+    with col_save:
+        if st.button("Save hardware library", type="primary", key="hardware_library_save"):
+            try:
+                updated = rows_to_hardware_definitions(edited)
+            except Exception as exc:
+                st.error(f"Could not save hardware library: {exc}")
+            else:
+                save_hardware_library(updated)
+                st.success(f"Saved {len(updated)} hardware card definition(s).")
+                st.rerun()
+    with col_export:
+        st.download_button(
+            "Export hardware CSV",
+            data=export_hardware_library_csv(definitions),
+            file_name="hardware_library.csv",
+            mime="text/csv",
+            key="hardware_library_export",
+        )
+
+
 def hardware_tab() -> None:
     current = project()
+    definitions = load_hardware_library()
+    current.hardware_cards = sync_cards_from_library(current.hardware_cards, definitions)
+    set_project(current)
+    definition_lookup = definitions_by_key(definitions)
+
+    st.subheader("Hardware configuration")
+    st.caption("Define IO cards, assign signals to channels. Addresses are derived automatically on generation.")
+
+    changes = changed_library_cards(current.hardware_cards, definitions)
+    if changes:
+        st.warning(
+            f"{len(changes)} project card(s) use library definitions that changed. "
+            "The project is using the latest library values now."
+        )
+        for change in changes:
+            st.caption(
+                f"{change.card.manufacturer} {change.card.card_type} ({change.card.variant}) "
+                f"changed from {change.previous.channel_count} {change.previous.signal_type.value} "
+                f"to {change.current.channel_count} {change.current.signal_type.value}."
+            )
+            col_accept, col_variant = st.columns(2)
+            with col_accept:
+                if st.button("Save over project card", key=f"hw_accept_{change.card.id}"):
+                    accept_library_snapshot(change.card, change.current)
+                    set_project(current)
+                    st.rerun()
+            with col_variant:
+                if st.button("Save previous as variant", key=f"hw_variant_{change.card.id}"):
+                    previous = change.previous
+                    previous.variant = next_variant_name(
+                        definitions,
+                        previous.manufacturer,
+                        previous.card_type,
+                        previous.variant,
+                    )
+                    save_hardware_library(definitions + [previous])
+                    change.card.card_type = previous.card_type
+                    change.card.description = previous.description
+                    change.card.channel_count = previous.channel_count
+                    change.card.signal_type = previous.signal_type
+                    change.card.manufacturer = previous.manufacturer
+                    change.card.variant = previous.variant
+                    change.card.library_key = previous.key
+                    change.card.library_signature = previous.signature
+                    change.card.library_snapshot = previous.to_dict()
+                    set_project(current)
+                    st.rerun()
+
+    with st.expander("Add hardware card", expanded=not bool(current.hardware_cards)):
+        if not definitions:
+            st.warning("The hardware library is empty. Add card definitions in the Hardware Library tab first.")
+            return
+        col1, col2, col3, col4 = st.columns(4)
+        manufacturers = sorted({definition.manufacturer for definition in definitions if definition.manufacturer})
+        with col1:
+            selected_manufacturer = st.selectbox("Manufacturer", manufacturers, key="hw_lib_manufacturer")
+        card_types = sorted({
+            definition.card_type
+            for definition in definitions
+            if definition.manufacturer == selected_manufacturer
+        })
+        with col2:
+            selected_card_type = st.selectbox("Card type", card_types, key="hw_lib_card_type")
+        variants = sorted({
+            definition.variant
+            for definition in definitions
+            if definition.manufacturer == selected_manufacturer and definition.card_type == selected_card_type
+        })
+        with col3:
+            selected_variant = st.selectbox("Variant", variants, key="hw_lib_variant")
+        with col4:
+            new_rack = st.number_input("Rack", min_value=0, value=0, step=1, key="hw_new_rack")
+        new_slot = st.number_input("Slot", min_value=0, value=0, step=1, key="hw_new_slot")
+        selected_key = next(
+            definition.key
+            for definition in definitions
+            if (
+                definition.manufacturer == selected_manufacturer
+                and definition.card_type == selected_card_type
+                and definition.variant == selected_variant
+            )
+        )
+        selected_definition = definition_lookup[selected_key]
+        st.caption(
+            f"{selected_definition.description or selected_definition.card_type} - "
+            f"{selected_definition.channel_count} channels - {selected_definition.signal_type.value}"
+        )
+
+        occupied = {(c.rack, c.slot) for c in current.hardware_cards}
+        slot_conflict = (int(new_rack), int(new_slot)) in occupied
+        if slot_conflict:
+            st.warning(f"Rack {int(new_rack)} / Slot {int(new_slot)} is already occupied.")
+        if st.button("Add card", key="hw_add", disabled=slot_conflict):
+            current.hardware_cards = current.hardware_cards + [
+                card_from_definition(selected_definition, int(new_slot), int(new_rack))
+            ]
+            set_project(current)
+            st.rerun()
+
+    if not current.hardware_cards:
+        st.info("No hardware cards configured. Add a card above.")
+        return
+
+    sorted_cards = sorted(current.hardware_cards, key=lambda c: (c.rack, c.slot))
+    st.dataframe(
+        pd.DataFrame([
+            {
+                "Rack": c.rack,
+                "Slot": c.slot,
+                "Manufacturer": c.manufacturer,
+                "Type": c.card_type,
+                "Variant": c.variant,
+                "Channels": c.channel_count,
+                "Signal type": c.signal_type.value,
+                "Description": c.description,
+                "Library status": "Changed" if any(change.card.id == c.id for change in changes) else "Current",
+            }
+            for c in sorted_cards
+        ]),
+        use_container_width=True,
+        hide_index=True,
+    )
+
+    hw_issues, issues_by_channel = _cached_hw_issues(current.to_dict())
+    if hw_issues:
+        from models import Severity as _Sev
+        n_err = sum(1 for i in hw_issues if i.severity == _Sev.ERROR)
+        n_warn = sum(1 for i in hw_issues if i.severity == _Sev.WARNING)
+        parts = []
+        if n_err:
+            parts.append(f"{n_err} error(s)")
+        if n_warn:
+            parts.append(f"{n_warn} warning(s)")
+        st.error(f"Hardware configuration: {', '.join(parts)}. Save will still work - resolve before generating.")
+        for issue in hw_issues:
+            ch_label = f" ch {issue.channel_index}" if issue.channel_index is not None else ""
+            card_label = next(
+                (f"{c.card_type} (rack {c.rack}, slot {c.slot})"
+                 for c in current.hardware_cards if c.id == issue.card_id),
+                issue.card_id or "unknown card",
+            )
+            st.caption(f"{card_label}{ch_label}: {issue.message}")
+
+    id_to_display: dict[str, str] = {}
+    display_to_id: dict[str, str] = {}
+    name_seen: dict[str, int] = {}
+    for sig in current.signals:
+        base = sig.name.strip() if sig.name.strip() else f"(unnamed {sig.id[:6]})"
+        count = name_seen.get(base, 0)
+        name_seen[base] = count + 1
+        display = base if count == 0 else f"{base} [{count}]"
+        id_to_display[sig.id] = display
+        display_to_id[display] = sig.id
+    signal_options = ["- unassigned -"] + list(id_to_display.values())
+
+    assignment_lookup: dict[tuple[str, int], str] = {
+        (a.card_id, a.channel_index): a.signal_id
+        for a in current.channel_assignments
+    }
+
+    st.divider()
+    new_assignments: list[ChannelAssignment] = []
+    for card in sorted_cards:
+        assigned_count = sum(1 for a in current.channel_assignments if a.card_id == card.id)
+        label = (
+            f"Rack {card.rack} - Slot {card.slot} - {card.manufacturer} {card.card_type} "
+            f"({card.variant}) - {assigned_count}/{card.channel_count} assigned"
+        )
+        with st.expander(label):
+            if st.button("Remove card", key=f"hw_remove_{card.id}"):
+                current.hardware_cards = [c for c in current.hardware_cards if c.id != card.id]
+                current.channel_assignments = [
+                    a for a in current.channel_assignments if a.card_id != card.id
+                ]
+                set_project(current)
+                st.rerun()
+            if card.channel_count == 0:
+                st.warning("Channel count is 0 - no channels to assign.")
+                continue
+            st.caption(
+                f"{card.channel_count} channels - {card.signal_type.value} - "
+                "addresses derived from rack/slot configuration"
+            )
+            for ch_idx in range(card.channel_count):
+                current_sig_id = assignment_lookup.get((card.id, ch_idx), "")
+                current_display = id_to_display.get(current_sig_id, "")
+                default_idx = signal_options.index(current_display) if current_display in signal_options else 0
+                col_ch, col_sig, col_addr = st.columns([1, 4, 2])
+                with col_ch:
+                    st.markdown(f"**Ch {ch_idx}**")
+                with col_sig:
+                    selected_display = st.selectbox(
+                        "Signal",
+                        options=signal_options,
+                        index=default_idx,
+                        key=f"hw_ch_{card.id}_{ch_idx}",
+                        label_visibility="collapsed",
+                    )
+                with col_addr:
+                    st.code(derive_channel_address(card, ch_idx, sorted_cards), language=None)
+                for issue in issues_by_channel.get((card.id, ch_idx), []):
+                    st.warning(issue.message)
+                sig_id = display_to_id.get(selected_display, "")
+                if sig_id:
+                    new_assignments.append(
+                        ChannelAssignment(card_id=card.id, channel_index=ch_idx, signal_id=sig_id)
+                    )
+
+    st.divider()
+    col_save, col_status = st.columns([1, 3])
+    with col_save:
+        if st.button("Save channel assignments", type="primary", key="hw_save"):
+            current.channel_assignments = new_assignments
+            set_project(current)
+            st.success(f"Saved {len(new_assignments)} assignment(s).")
+    with col_status:
+        if current.channel_assignments:
+            st.caption(
+                f"{len(current.channel_assignments)} channel(s) currently assigned across "
+                f"{len(current.hardware_cards)} card(s)."
+            )
+        else:
+            st.caption("No channels assigned yet. Use the dropdowns above and click Save.")
+    return
+
     st.subheader("Hardware configuration")
     st.caption("Define IO cards, assign signals to channels. Addresses are derived automatically on generation.")
 
@@ -610,7 +940,7 @@ def settings_tab() -> None:
 def main() -> None:
     st.title("WAGO CODESYS GVL Generator")
     st.caption("Local-first IO import, validation, and Structured Text generation.")
-    tabs = st.tabs(["Import", "Mapping", "Signals", "Hardware", "Validation", "Generate", "Settings"])
+    tabs = st.tabs(["Import", "Mapping", "Signals", "Hardware Library", "Hardware", "Validation", "Generate", "Settings"])
     with tabs[0]:
         import_tab()
     with tabs[1]:
@@ -618,12 +948,14 @@ def main() -> None:
     with tabs[2]:
         signals_tab()
     with tabs[3]:
-        hardware_tab()
+        hardware_library_tab()
     with tabs[4]:
-        validation_tab()
+        hardware_tab()
     with tabs[5]:
-        generate_tab()
+        validation_tab()
     with tabs[6]:
+        generate_tab()
+    with tabs[7]:
         settings_tab()
 
 

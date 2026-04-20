@@ -22,26 +22,13 @@ from __future__ import annotations
 import math
 from dataclasses import replace
 
+from hardware_library import WAGO_CARD_SPECS
 from models import ChannelAssignment, HardwareCard, Project, Signal, SignalType
 
 
 # ---------------------------------------------------------------------------
 # Known WAGO 750 card specs — (channel_count, signal_type)
 # ---------------------------------------------------------------------------
-
-WAGO_CARD_SPECS: dict[str, tuple[int, SignalType]] = {
-    "750-430":  (8,  SignalType.DI),   # 8x DI 24V DC
-    "750-436":  (16, SignalType.DI),   # 16x DI 24V DC
-    "750-438":  (8,  SignalType.DI),   # 8x DI 24V DC 0.2 ms
-    "750-504":  (8,  SignalType.DO),   # 8x DO 24V DC 0.5A
-    "750-508":  (8,  SignalType.DO),   # 8x DO relay
-    "750-530":  (8,  SignalType.DO),   # 8x DO 24V DC 0.5A (LED)
-    "750-457":  (4,  SignalType.AI),   # 4x AI 0-10V / 0-20mA
-    "750-461":  (2,  SignalType.AI),   # 2x AI PT100/PT1000
-    "750-467":  (4,  SignalType.AI),   # 4x AI 4-20mA
-    "750-554":  (4,  SignalType.AO),   # 4x AO 0-10V
-    "750-559":  (4,  SignalType.AO),   # 4x AO 4-20mA
-}
 
 
 def card_from_type(
