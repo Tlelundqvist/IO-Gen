@@ -214,7 +214,7 @@ def export_modbus_csv(gvl_block_id: int, session: SessionDep):
         rows = session.exec(select(Signal).where(Signal.id.in_(signal_ids))).all()  # type: ignore[attr-defined]
         signals = {signal.id: signal for signal in rows}
 
-    lines = ["Tag;RegisterType;Address;DataType;Description"]
+    lines = ["Tag;RegisterType;Address;DataType;ScaleFactor;Description"]
     for mapping in mappings:
         signal = signals.get(mapping.signal_id)
         tag = signal.name if signal else ""
@@ -224,6 +224,7 @@ def export_modbus_csv(gvl_block_id: int, session: SessionDep):
             _csv_cell(mapping.register_type),
             str(mapping.register_address),
             _csv_cell(mapping.data_type),
+            str(mapping.scale_factor),
             _csv_cell(description),
         ]))
 
