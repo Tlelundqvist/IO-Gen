@@ -1,4 +1,4 @@
-from __future__ import annotations
+﻿from __future__ import annotations
 
 import json
 import uuid
@@ -24,11 +24,13 @@ from hardware_library import (
     save_hardware_library,
     sync_cards_from_library,
 )
+from hardware_ui import compatible_signal_options
 from mapping import dataframe_to_signals, enhance_mapping_from_values, rows_to_signals, suggest_mapping
 from models import ChannelAssignment, ColumnMapping, Direction, GenerationProfile, HardwareCard, Project, Severity, Signal, SignalCategory, SignalType
 from parser import read_tabular_file, read_with_header_row
 from rules import profile_legacy, profile_minimal, profile_wago_standard
 from storage import load_mapping_profiles, load_project, project_from_dict, save_mapping_profile, save_project
+from theme import theme_css
 from validation import index_hardware_issues, validate_hardware, validate_project, validation_summary
 
 
@@ -52,6 +54,7 @@ MODEL_FIELDS = [
     "group",
     "address",
     "normal_state",
+    "analog_signal_type",
     "engineering_unit",
     "system",
     "component",
@@ -86,6 +89,7 @@ def signal_rows(signals: list[Signal]) -> pd.DataFrame:
                 "group": signal.group,
                 "address": signal.address,
                 "normal_state": signal.normal_state,
+                "analog_signal_type": signal.analog_signal_type,
                 "raw_enabled": signal.raw_enabled,
                 "scaling_enabled": signal.scaling_enabled,
                 "fault_alarm_enabled": signal.fault_alarm_enabled,
@@ -266,6 +270,7 @@ def signals_tab() -> None:
             "signal_type": st.column_config.SelectboxColumn("Signal type", options=[item.value for item in SignalType]),
             "direction": st.column_config.SelectboxColumn("Direction", options=[item.value for item in Direction]),
             "normal_state": st.column_config.SelectboxColumn("NC/NO", options=["", "NC", "NO"]),
+            "analog_signal_type": st.column_config.TextColumn("Analog type"),
             "include_in_output": st.column_config.CheckboxColumn("Include"),
             "selected": st.column_config.CheckboxColumn("Select"),
             "raw_enabled": st.column_config.CheckboxColumn("RAW"),
@@ -410,6 +415,7 @@ def hardware_library_tab() -> None:
             "description": st.column_config.TextColumn("Description"),
             "channel_count": st.column_config.NumberColumn("Channels", min_value=0, step=1, required=True),
             "signal_type": st.column_config.SelectboxColumn("Signal type", options=[item.value for item in SignalType], required=True),
+            "analog_signal_type": st.column_config.TextColumn("Analog type"),
         },
         key="hardware_library_editor",
     )
@@ -435,6 +441,41 @@ def hardware_library_tab() -> None:
         )
 
 
+def _render_hw_graphic(cards: list, plc_name: str) -> None:
+    label = plc_name or "PFC200"
+    coupler_html = (
+        '<div style="border:2px solid #4a90d9;border-radius:6px;padding:8px 14px;'
+        'background:#1a2a3a;text-align:center;min-width:90px;">'
+        '<div style="font-size:10px;color:#7ab3e0;letter-spacing:.05em;">PLC / Coupler</div>'
+        f'<div style="font-size:14px;color:#e0e8f0;font-weight:bold;">{label}</div>'
+        '</div>'
+    )
+    card_items = ""
+    for card in sorted(cards, key=lambda c: (c.rack, c.slot)):
+        is_custom = not card.library_key
+        border = "#d8a06a" if is_custom else "#3a5a7a"
+        custom_badge = '<div style="font-size:9px;color:#d8a060;">custom</div>' if is_custom else ""
+        card_items += (
+            f'<div style="border:1px solid {border};border-radius:4px;padding:6px 10px;'
+            'background:#0f1e2e;min-width:76px;text-align:center;margin-right:6px;">'
+            f'<div style="font-size:10px;color:#7ab3e0;font-weight:bold;">R{card.rack}S{card.slot}</div>'
+            f'<div style="font-size:12px;color:#c8d8e8;font-weight:bold;">{card.card_type or "—"}</div>'
+            f'<div style="font-size:10px;color:#8a9aaa;">{card.channel_count} ch</div>'
+            f'{custom_badge}</div>'
+        )
+    if not card_items:
+        card_items = '<span style="color:#6a8a9a;font-size:12px;align-self:center;">No cards configured</span>'
+    st.markdown(
+        '<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;'
+        'padding:10px;background:#0a1520;border-radius:8px;margin-bottom:4px;">'
+        + coupler_html
+        + '<div style="color:#4a90d9;font-size:18px;align-self:center;">&#8250;</div>'
+        + card_items
+        + "</div>",
+        unsafe_allow_html=True,
+    )
+
+
 def hardware_tab() -> None:
     current = project()
     definitions = load_hardware_library()
@@ -444,6 +485,16 @@ def hardware_tab() -> None:
 
     st.subheader("Hardware configuration")
     st.caption("Define IO cards, assign signals to channels. Addresses are derived automatically on generation.")
+
+    sorted_cards = sorted(current.hardware_cards, key=lambda c: (c.rack, c.slot))
+    _render_hw_graphic(sorted_cards, current.plc_name)
+
+    col_pn, col_in = st.columns(2)
+    with col_pn:
+        current.plc_name = st.text_input("PLC name", value=current.plc_name, key="hw_plc_name")
+    with col_in:
+        current.io_name = st.text_input("IO name", value=current.io_name, key="hw_io_name")
+    set_project(current)
 
     changes = changed_library_cards(current.hardware_cards, definitions)
     if changes:
@@ -486,61 +537,89 @@ def hardware_tab() -> None:
                     st.rerun()
 
     with st.expander("Add hardware card", expanded=not bool(current.hardware_cards)):
-        if not definitions:
-            st.warning("The hardware library is empty. Add card definitions in the Hardware Library tab first.")
-            return
-        col1, col2, col3, col4 = st.columns(4)
         manufacturers = sorted({definition.manufacturer for definition in definitions if definition.manufacturer})
+        source_options = ["Custom module"] + manufacturers
+        col1, col2, col3, col4 = st.columns(4)
         with col1:
-            selected_manufacturer = st.selectbox("Manufacturer", manufacturers, key="hw_lib_manufacturer")
-        card_types = sorted({
-            definition.card_type
-            for definition in definitions
-            if definition.manufacturer == selected_manufacturer
-        })
-        with col2:
-            selected_card_type = st.selectbox("Card type", card_types, key="hw_lib_card_type")
-        variants = sorted({
-            definition.variant
-            for definition in definitions
-            if definition.manufacturer == selected_manufacturer and definition.card_type == selected_card_type
-        })
-        with col3:
-            selected_variant = st.selectbox("Variant", variants, key="hw_lib_variant")
-        with col4:
-            new_rack = st.number_input("Rack", min_value=0, value=0, step=1, key="hw_new_rack")
-        new_slot = st.number_input("Slot", min_value=0, value=0, step=1, key="hw_new_slot")
-        selected_key = next(
-            definition.key
-            for definition in definitions
-            if (
-                definition.manufacturer == selected_manufacturer
-                and definition.card_type == selected_card_type
-                and definition.variant == selected_variant
-            )
-        )
-        selected_definition = definition_lookup[selected_key]
-        st.caption(
-            f"{selected_definition.description or selected_definition.card_type} - "
-            f"{selected_definition.channel_count} channels - {selected_definition.signal_type.value}"
-        )
+            selected_source = st.selectbox("Source", source_options, key="hw_source")
 
-        occupied = {(c.rack, c.slot) for c in current.hardware_cards}
-        slot_conflict = (int(new_rack), int(new_slot)) in occupied
-        if slot_conflict:
-            st.warning(f"Rack {int(new_rack)} / Slot {int(new_slot)} is already occupied.")
-        if st.button("Add card", key="hw_add", disabled=slot_conflict):
-            current.hardware_cards = current.hardware_cards + [
-                card_from_definition(selected_definition, int(new_slot), int(new_rack))
-            ]
-            set_project(current)
-            st.rerun()
+        if selected_source == "Custom module":
+            with col2:
+                custom_card_type = st.text_input("Card type", key="hw_custom_card_type")
+            with col3:
+                custom_channels = st.number_input("Channels", min_value=0, step=1, key="hw_custom_channels")
+            with col4:
+                new_rack = st.number_input("Rack", min_value=0, value=0, step=1, key="hw_new_rack")
+            new_slot = st.number_input("Slot", min_value=0, value=0, step=1, key="hw_new_slot")
+            custom_signal_type_val = st.selectbox("Signal type", [item.value for item in SignalType], key="hw_custom_signal_type")
+            occupied = {(c.rack, c.slot) for c in current.hardware_cards}
+            slot_conflict = (int(new_rack), int(new_slot)) in occupied
+            if slot_conflict:
+                st.warning(f"Rack {int(new_rack)} / Slot {int(new_slot)} is already occupied.")
+            if st.button("Add custom card", key="hw_add_custom", disabled=slot_conflict):
+                current.hardware_cards = current.hardware_cards + [
+                    HardwareCard(
+                        card_type=custom_card_type.strip(),
+                        slot=int(new_slot),
+                        rack=int(new_rack),
+                        channel_count=int(custom_channels),
+                        signal_type=SignalType(custom_signal_type_val),
+                        manufacturer="Custom",
+                    )
+                ]
+                set_project(current)
+                st.rerun()
+        elif not definitions:
+            st.warning("The hardware library is empty. Add card definitions in the Hardware Library tab first.")
+        else:
+            selected_manufacturer = selected_source
+            card_types = sorted({
+                definition.card_type
+                for definition in definitions
+                if definition.manufacturer == selected_manufacturer
+            })
+            with col2:
+                selected_card_type = st.selectbox("Card type", card_types, key="hw_lib_card_type")
+            variants = sorted({
+                definition.variant
+                for definition in definitions
+                if definition.manufacturer == selected_manufacturer and definition.card_type == selected_card_type
+            })
+            with col3:
+                selected_variant = st.selectbox("Variant", variants, key="hw_lib_variant")
+            with col4:
+                new_rack = st.number_input("Rack", min_value=0, value=0, step=1, key="hw_new_rack")
+            new_slot = st.number_input("Slot", min_value=0, value=0, step=1, key="hw_new_slot")
+            selected_key = next(
+                definition.key
+                for definition in definitions
+                if (
+                    definition.manufacturer == selected_manufacturer
+                    and definition.card_type == selected_card_type
+                    and definition.variant == selected_variant
+                )
+            )
+            selected_definition = definition_lookup[selected_key]
+            st.caption(
+                f"{selected_definition.description or selected_definition.card_type} - "
+                f"{selected_definition.channel_count} channels - {selected_definition.signal_type.value}"
+            )
+            occupied = {(c.rack, c.slot) for c in current.hardware_cards}
+            slot_conflict = (int(new_rack), int(new_slot)) in occupied
+            if slot_conflict:
+                st.warning(f"Rack {int(new_rack)} / Slot {int(new_slot)} is already occupied.")
+            if st.button("Add card", key="hw_add", disabled=slot_conflict):
+                current.hardware_cards = current.hardware_cards + [
+                    card_from_definition(selected_definition, int(new_slot), int(new_rack))
+                ]
+                set_project(current)
+                st.rerun()
 
     if not current.hardware_cards:
         st.info("No hardware cards configured. Add a card above.")
         return
 
-    sorted_cards = sorted(current.hardware_cards, key=lambda c: (c.rack, c.slot))
+    st.subheader("Configured PLC + IO")
     st.dataframe(
         pd.DataFrame([
             {
@@ -551,6 +630,7 @@ def hardware_tab() -> None:
                 "Variant": c.variant,
                 "Channels": c.channel_count,
                 "Signal type": c.signal_type.value,
+                "Analog type": c.analog_signal_type,
                 "Description": c.description,
                 "Library status": "Changed" if any(change.card.id == c.id for change in changes) else "Current",
             }
@@ -580,18 +660,6 @@ def hardware_tab() -> None:
             )
             st.caption(f"{card_label}{ch_label}: {issue.message}")
 
-    id_to_display: dict[str, str] = {}
-    display_to_id: dict[str, str] = {}
-    name_seen: dict[str, int] = {}
-    for sig in current.signals:
-        base = sig.name.strip() if sig.name.strip() else f"(unnamed {sig.id[:6]})"
-        count = name_seen.get(base, 0)
-        name_seen[base] = count + 1
-        display = base if count == 0 else f"{base} [{count}]"
-        id_to_display[sig.id] = display
-        display_to_id[display] = sig.id
-    signal_options = ["- unassigned -"] + list(id_to_display.values())
-
     assignment_lookup: dict[tuple[str, int], str] = {
         (a.card_id, a.channel_index): a.signal_id
         for a in current.channel_assignments
@@ -617,9 +685,12 @@ def hardware_tab() -> None:
                 st.warning("Channel count is 0 - no channels to assign.")
                 continue
             st.caption(
-                f"{card.channel_count} channels - {card.signal_type.value} - "
+                f"{card.channel_count} channels - {card.signal_type.value}"
+                f"{f' - {card.analog_signal_type}' if card.analog_signal_type else ''} - "
                 "addresses derived from rack/slot configuration"
             )
+            signal_options, display_to_id = compatible_signal_options(current.signals, card)
+            id_to_display = {signal_id: display for display, signal_id in display_to_id.items()}
             for ch_idx in range(card.channel_count):
                 current_sig_id = assignment_lookup.get((card.id, ch_idx), "")
                 current_display = id_to_display.get(current_sig_id, "")
@@ -662,216 +733,6 @@ def hardware_tab() -> None:
             st.caption("No channels assigned yet. Use the dropdowns above and click Save.")
     return
 
-    st.subheader("Hardware configuration")
-    st.caption("Define IO cards, assign signals to channels. Addresses are derived automatically on generation.")
-
-    # ------------------------------------------------------------------
-    # Add card
-    # ------------------------------------------------------------------
-    known_types = list(WAGO_CARD_SPECS.keys())
-    with st.expander("Add hardware card", expanded=not bool(current.hardware_cards)):
-        col1, col2, col3 = st.columns(3)
-        with col1:
-            new_type = st.selectbox("Card type", known_types + ["— custom —"], key="hw_new_type")
-        with col2:
-            new_slot = st.number_input("Slot", min_value=0, value=0, step=1, key="hw_new_slot")
-        with col3:
-            new_rack = st.number_input("Rack", min_value=0, value=0, step=1, key="hw_new_rack")
-        new_desc = st.text_input("Description (optional)", key="hw_new_desc")
-
-        is_custom = new_type == "— custom —"
-        if is_custom:
-            col_ctype, col_cch, col_csig = st.columns(3)
-            with col_ctype:
-                custom_type_name = st.text_input("Type name", key="hw_custom_type")
-            with col_cch:
-                custom_ch_count = st.number_input("Channel count", min_value=1, value=8, step=1, key="hw_custom_ch")
-            with col_csig:
-                custom_sig_type = st.selectbox("Signal type", [t.value for t in SignalType], key="hw_custom_sig")
-            ch_count, sig_type_val = int(custom_ch_count), custom_sig_type
-            st.caption(f"{ch_count} channels · {sig_type_val}")
-        else:
-            ch_count, sig_type_enum = WAGO_CARD_SPECS[new_type]
-            sig_type_val = sig_type_enum.value
-            custom_type_name = ""
-            st.caption(f"{ch_count} channels · {sig_type_val}")
-
-        occupied = {(c.rack, c.slot) for c in current.hardware_cards}
-        slot_conflict = (int(new_rack), int(new_slot)) in occupied
-        if slot_conflict:
-            st.warning(f"Rack {int(new_rack)} / Slot {int(new_slot)} is already occupied.")
-
-        if st.button("Add card", key="hw_add", disabled=slot_conflict):
-            if is_custom:
-                new_card = HardwareCard(
-                    card_type=custom_type_name.strip() or "custom",
-                    slot=int(new_slot),
-                    rack=int(new_rack),
-                    description=new_desc.strip(),
-                    channel_count=ch_count,
-                    signal_type=SignalType(sig_type_val),
-                )
-            else:
-                new_card = card_from_type(new_type, int(new_slot), int(new_rack), new_desc)
-            current.hardware_cards = current.hardware_cards + [new_card]
-            set_project(current)
-            st.rerun()
-
-    if not current.hardware_cards:
-        st.info("No hardware cards configured. Add a card above.")
-        return
-
-    # ------------------------------------------------------------------
-    # Overview table
-    # ------------------------------------------------------------------
-    sorted_cards = sorted(current.hardware_cards, key=lambda c: (c.rack, c.slot))
-    st.dataframe(
-        pd.DataFrame([
-            {
-                "Rack": c.rack,
-                "Slot": c.slot,
-                "Type": c.card_type,
-                "Channels": c.channel_count,
-                "Signal type": c.signal_type.value,
-                "Description": c.description,
-            }
-            for c in sorted_cards
-        ]),
-        use_container_width=True,
-        hide_index=True,
-    )
-
-    # ------------------------------------------------------------------
-    # Hardware validation summary
-    # ------------------------------------------------------------------
-    hw_issues, issues_by_channel = _cached_hw_issues(current.to_dict())
-    if hw_issues:
-        from models import Severity as _Sev
-        n_err = sum(1 for i in hw_issues if i.severity == _Sev.ERROR)
-        n_warn = sum(1 for i in hw_issues if i.severity == _Sev.WARNING)
-        parts = []
-        if n_err:
-            parts.append(f"{n_err} error(s)")
-        if n_warn:
-            parts.append(f"{n_warn} warning(s)")
-        st.error(f"Hardware configuration: {', '.join(parts)}. Save will still work — resolve before generating.")
-        for issue in hw_issues:
-            icon = "🔴" if issue.severity == _Sev.ERROR else "🟡"
-            ch_label = f" ch {issue.channel_index}" if issue.channel_index is not None else ""
-            card_label = next(
-                (f"{c.card_type} (rack {c.rack}, slot {c.slot})"
-                 for c in current.hardware_cards if c.id == issue.card_id),
-                issue.card_id or "unknown card",
-            )
-            st.caption(f"{icon} **{card_label}{ch_label}** — {issue.message}")
-
-    # ------------------------------------------------------------------
-    # Signal display-name lookup (collision-safe)
-    # ------------------------------------------------------------------
-    id_to_display: dict[str, str] = {}
-    display_to_id: dict[str, str] = {}
-    name_seen: dict[str, int] = {}
-    for sig in current.signals:
-        base = sig.name.strip() if sig.name.strip() else f"(unnamed {sig.id[:6]})"
-        count = name_seen.get(base, 0)
-        name_seen[base] = count + 1
-        display = base if count == 0 else f"{base} [{count}]"
-        id_to_display[sig.id] = display
-        display_to_id[display] = sig.id
-    signal_options = ["— unassigned —"] + list(id_to_display.values())
-
-    # Existing assignment lookup: (card_id, channel_index) → signal_id
-    assignment_lookup: dict[tuple[str, int], str] = {
-        (a.card_id, a.channel_index): a.signal_id
-        for a in current.channel_assignments
-    }
-
-    # ------------------------------------------------------------------
-    # Per-card expanders — render dropdowns, collect pending assignments
-    # ------------------------------------------------------------------
-    st.divider()
-    new_assignments: list[ChannelAssignment] = []
-
-    for card in sorted_cards:
-        assigned_count = sum(
-            1 for a in current.channel_assignments if a.card_id == card.id
-        )
-        label = (
-            f"Rack {card.rack} · Slot {card.slot} · {card.card_type}"
-            + (f" — {card.description}" if card.description else "")
-            + f"  ({assigned_count}/{card.channel_count} assigned)"
-        )
-
-        with st.expander(label):
-            if st.button("Remove card", key=f"hw_remove_{card.id}"):
-                current.hardware_cards = [c for c in current.hardware_cards if c.id != card.id]
-                current.channel_assignments = [
-                    a for a in current.channel_assignments if a.card_id != card.id
-                ]
-                set_project(current)
-                st.rerun()
-
-            if card.channel_count == 0:
-                st.warning("Channel count is 0 — no channels to assign.")
-                continue
-
-            st.caption(f"{card.channel_count} channels · {card.signal_type.value} · "
-                       f"addresses derived from rack/slot configuration")
-
-            for ch_idx in range(card.channel_count):
-                current_sig_id = assignment_lookup.get((card.id, ch_idx), "")
-                current_display = id_to_display.get(current_sig_id, "")
-                default_idx = (
-                    signal_options.index(current_display)
-                    if current_display in signal_options
-                    else 0
-                )
-                col_ch, col_sig, col_addr = st.columns([1, 4, 2])
-                with col_ch:
-                    st.markdown(f"**Ch {ch_idx}**")
-                with col_sig:
-                    selected_display = st.selectbox(
-                        f"Signal",
-                        options=signal_options,
-                        index=default_idx,
-                        key=f"hw_ch_{card.id}_{ch_idx}",
-                        label_visibility="collapsed",
-                    )
-                with col_addr:
-                    addr = derive_channel_address(card, ch_idx, sorted_cards)
-                    st.code(addr, language=None)
-                ch_issues = issues_by_channel.get((card.id, ch_idx), [])
-                for _ci in ch_issues:
-                    st.warning(_ci.message, icon="⚠️")
-                sig_id = display_to_id.get(selected_display, "")
-                if sig_id:
-                    new_assignments.append(
-                        ChannelAssignment(
-                            card_id=card.id,
-                            channel_index=ch_idx,
-                            signal_id=sig_id,
-                        )
-                    )
-
-    # ------------------------------------------------------------------
-    # Save
-    # ------------------------------------------------------------------
-    st.divider()
-    col_save, col_status = st.columns([1, 3])
-    with col_save:
-        if st.button("Save channel assignments", type="primary", key="hw_save"):
-            current.channel_assignments = new_assignments
-            set_project(current)
-            st.success(f"Saved {len(new_assignments)} assignment(s).")
-    with col_status:
-        if current.channel_assignments:
-            st.caption(
-                f"{len(current.channel_assignments)} channel(s) currently assigned across "
-                f"{len(current.hardware_cards)} card(s)."
-            )
-        else:
-            st.caption("No channels assigned yet. Use the dropdowns above and click Save.")
-
 
 def generate_tab() -> None:
     current = project()
@@ -891,7 +752,7 @@ def generate_tab() -> None:
     if errors:
         st.error(f"{len(errors)} validation error(s) must be resolved before generating.")
         for e in errors:
-            st.caption(f"• {e.message}")
+            st.caption(f"â€¢ {e.message}")
         return
 
     outputs = render_project(current)
@@ -928,7 +789,7 @@ def settings_tab() -> None:
         )
     with col_load:
         uploaded = st.file_uploader("Load project JSON", type=["json"], key="settings_load_json")
-        if uploaded:
+        if uploaded and st.button("Load project JSON", key="settings_load_project_button"):
             set_project(project_from_dict(json.loads(uploaded.read())))
             st.success("Project loaded.")
             st.rerun()
@@ -937,9 +798,28 @@ def settings_tab() -> None:
     st.write("Package later with PyInstaller: `pyinstaller --noconfirm --onefile --add-data \"templates;templates\" app.py`.")
 
 
+def _workflow_hints() -> None:
+    p = project()
+    has_signals = bool(p.signals)
+    has_hardware = bool(p.hardware_cards)
+    has_assignments = bool(p.channel_assignments)
+
+    if not has_signals:
+        st.info("Step 1: Import an IO list or add signals manually in the **Import** or **Signals** tab.")
+    elif not has_hardware:
+        st.info("Step 2: Add hardware cards in the **Hardware** tab before assigning channels.")
+    elif has_signals and has_hardware and not has_assignments:
+        st.info("Step 3: Assign signals to channels in the **Hardware** tab.")
+
+
 def main() -> None:
+    selected_theme = st.sidebar.selectbox("Tema", ["Ljust", "MÃ¶rkt"], key="app_theme")
+    css = theme_css(selected_theme)
+    if css:
+        st.markdown(css, unsafe_allow_html=True)
     st.title("WAGO CODESYS GVL Generator")
     st.caption("Local-first IO import, validation, and Structured Text generation.")
+    _workflow_hints()
     tabs = st.tabs(["Import", "Mapping", "Signals", "Hardware Library", "Hardware", "Validation", "Generate", "Settings"])
     with tabs[0]:
         import_tab()

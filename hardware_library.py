@@ -19,6 +19,7 @@ HARDWARE_LIBRARY_COLUMNS = [
     "description",
     "channel_count",
     "signal_type",
+    "analog_signal_type",
 ]
 
 
@@ -30,6 +31,7 @@ class HardwareDefinition:
     description: str = ""
     channel_count: int = 0
     signal_type: SignalType = SignalType.DI
+    analog_signal_type: str = ""
 
     @property
     def key(self) -> str:
@@ -48,6 +50,7 @@ class HardwareDefinition:
             "description": self.description.strip(),
             "channel_count": int(self.channel_count),
             "signal_type": self.signal_type.value,
+            "analog_signal_type": self.analog_signal_type.strip(),
         }
 
 
@@ -65,11 +68,11 @@ DEFAULT_HARDWARE_LIBRARY: list[HardwareDefinition] = [
     HardwareDefinition("WAGO", "750-504", "standard", "8x DO 24V DC 0.5A", 8, SignalType.DO),
     HardwareDefinition("WAGO", "750-508", "standard", "8x DO relay", 8, SignalType.DO),
     HardwareDefinition("WAGO", "750-530", "standard", "8x DO 24V DC 0.5A LED", 8, SignalType.DO),
-    HardwareDefinition("WAGO", "750-457", "standard", "4x AI 0-10V / 0-20mA", 4, SignalType.AI),
-    HardwareDefinition("WAGO", "750-461", "standard", "2x AI PT100/PT1000", 2, SignalType.AI),
-    HardwareDefinition("WAGO", "750-467", "standard", "4x AI 4-20mA", 4, SignalType.AI),
-    HardwareDefinition("WAGO", "750-554", "standard", "4x AO 0-10V", 4, SignalType.AO),
-    HardwareDefinition("WAGO", "750-559", "standard", "4x AO 4-20mA", 4, SignalType.AO),
+    HardwareDefinition("WAGO", "750-457", "standard", "4x AI 0-10V / 0-20mA", 4, SignalType.AI, "0-10V/0-20mA"),
+    HardwareDefinition("WAGO", "750-461", "standard", "2x AI PT100/PT1000", 2, SignalType.AI, "PT100/PT1000"),
+    HardwareDefinition("WAGO", "750-467", "standard", "4x AI 4-20mA", 4, SignalType.AI, "4-20mA"),
+    HardwareDefinition("WAGO", "750-554", "standard", "4x AO 0-10V", 4, SignalType.AO, "0-10V"),
+    HardwareDefinition("WAGO", "750-559", "standard", "4x AO 4-20mA", 4, SignalType.AO, "4-20mA"),
 ]
 
 
@@ -99,6 +102,7 @@ def definition_from_dict(data: dict[str, object]) -> HardwareDefinition:
         description=str(data.get("description", "")).strip(),
         channel_count=int(data.get("channel_count", 0) or 0),
         signal_type=signal_type,
+        analog_signal_type=str(data.get("analog_signal_type", "")).strip(),
     )
 
 
@@ -182,6 +186,7 @@ def card_from_definition(
         description=definition.description if description is None else description,
         channel_count=definition.channel_count,
         signal_type=definition.signal_type,
+        analog_signal_type=definition.analog_signal_type,
         manufacturer=definition.manufacturer,
         variant=definition.variant,
         library_key=definition.key,
@@ -198,6 +203,7 @@ def definition_from_card(card: HardwareCard) -> HardwareDefinition:
         description=card.description,
         channel_count=card.channel_count,
         signal_type=card.signal_type,
+        analog_signal_type=card.analog_signal_type,
     )
 
 
@@ -216,6 +222,7 @@ def sync_cards_from_library(
         card.description = definition.description
         card.channel_count = definition.channel_count
         card.signal_type = definition.signal_type
+        card.analog_signal_type = definition.analog_signal_type
         card.manufacturer = definition.manufacturer
         card.variant = definition.variant
         card.library_signature = definition.signature

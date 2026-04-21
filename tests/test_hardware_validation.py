@@ -5,7 +5,7 @@ import pytest
 
 from models import ChannelAssignment, HardwareCard, HardwareIssue, Project, Severity, Signal, SignalType
 from rules import profile_wago_standard
-from validation import validate_hardware
+from validation import validate_hardware, validate_project
 
 
 # ---------------------------------------------------------------------------
@@ -164,6 +164,61 @@ def test_multiple_issues_reported():
     )
     issues = validate_hardware(project)
     assert len(issues) >= 2
+
+
+# ---------------------------------------------------------------------------
+# 7. Signal/card compatibility
+# ---------------------------------------------------------------------------
+
+def test_signal_type_mismatch_between_card_and_signal_is_error():
+    sig = Signal(name="PumpRun", plc_data_type="BOOL", signal_type="DO")
+    card = _di_card()
+    assignment = ChannelAssignment(card_id=card.id, channel_index=0, signal_id=sig.id)
+    project = _project(signals=[sig], hardware_cards=[card], channel_assignments=[assignment])
+
+    issues = validate_hardware(project)
+
+    assert any(
+        i.severity == Severity.ERROR and "Signal type DO does not match card type DI" in i.message
+        for i in issues
+    )
+
+
+def test_analog_signal_type_mismatch_between_card_and_signal_is_error():
+    sig = Signal(
+        name="Level",
+        plc_data_type="INT",
+        signal_type="AI",
+        analog_signal_type="0-10V",
+    )
+    card = HardwareCard(
+        card_type="750-467",
+        slot=0,
+        rack=0,
+        signal_type=SignalType.AI,
+        channel_count=4,
+        analog_signal_type="4-20mA",
+    )
+    assignment = ChannelAssignment(card_id=card.id, channel_index=0, signal_id=sig.id)
+    project = _project(signals=[sig], hardware_cards=[card], channel_assignments=[assignment])
+
+    issues = validate_hardware(project)
+
+    assert any(
+        i.severity == Severity.ERROR and "Analog signal type 0-10V does not match card analog type 4-20mA" in i.message
+        for i in issues
+    )
+
+
+def test_project_validation_accepts_hardware_derived_address():
+    sig = Signal(name="RunFeedback", plc_data_type="BOOL", signal_type="DI", address="")
+    card = _di_card()
+    assignment = ChannelAssignment(card_id=card.id, channel_index=0, signal_id=sig.id)
+    project = _project(signals=[sig], hardware_cards=[card], channel_assignments=[assignment])
+
+    issues = validate_project(project)
+
+    assert not any("missing an address" in issue.message for issue in issues)
 
 
 # ---------------------------------------------------------------------------

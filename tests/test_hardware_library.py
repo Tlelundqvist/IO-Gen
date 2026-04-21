@@ -90,8 +90,29 @@ def test_csv_export_uses_stable_columns():
 
     exported = export_hardware_library_csv(definitions)
 
-    assert exported.splitlines()[0] == "manufacturer,card_type,variant,description,channel_count,signal_type"
-    assert "Phoenix,IB IL 24 DI 16,standard,16x DI,16,DI" in exported
+    assert exported.splitlines()[0] == "manufacturer,card_type,variant,description,channel_count,signal_type,analog_signal_type"
+    assert "Phoenix,IB IL 24 DI 16,standard,16x DI,16,DI," in exported
+
+
+def test_library_roundtrip_preserves_analog_signal_type(tmp_path):
+    path = tmp_path / "hardware_library.json"
+    definitions = [
+        HardwareDefinition(
+            manufacturer="WAGO",
+            card_type="750-467",
+            variant="standard",
+            description="4x AI 4-20mA",
+            channel_count=4,
+            signal_type=SignalType.AI,
+            analog_signal_type="4-20mA",
+        )
+    ]
+
+    save_hardware_library(definitions, path)
+
+    loaded = load_hardware_library(path)
+    assert loaded == definitions
+    assert json.loads(path.read_text(encoding="utf-8"))[0]["analog_signal_type"] == "4-20mA"
 
 
 def test_project_cards_sync_from_changed_library_and_report_change():

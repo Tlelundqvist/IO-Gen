@@ -1,0 +1,3 @@
+function signalEditor() {
+  return {};
+}

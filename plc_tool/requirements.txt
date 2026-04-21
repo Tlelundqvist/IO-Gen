@@ -1,0 +1,6 @@
+fastapi
+uvicorn[standard]
+sqlmodel
+openpyxl
+jinja2
+httpx

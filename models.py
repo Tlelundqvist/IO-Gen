@@ -113,6 +113,7 @@ class Signal:
     group: str = ""
     address: str = ""
     normal_state: str = ""
+    analog_signal_type: str = ""
     scaling_enabled: bool = False
     raw_enabled: bool = False
     fault_alarm_enabled: bool = False
@@ -221,6 +222,7 @@ class HardwareCard:
     rack: int = 0
     slot: int = 0
     signal_type: SignalType = SignalType.DI
+    analog_signal_type: str = ""
     channel_count: int = 0
     manufacturer: str = ""
     variant: str = "standard"
@@ -247,6 +249,8 @@ class Project:
     generation_profile: GenerationProfile = field(default_factory=GenerationProfile)
     raw_preview_columns: list[str] = field(default_factory=list)
     notes: str = ""
+    plc_name: str = ""
+    io_name: str = ""
     hardware_cards: list[HardwareCard] = field(default_factory=list)
     channel_assignments: list[ChannelAssignment] = field(default_factory=list)
 

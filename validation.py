@@ -3,6 +3,7 @@ from __future__ import annotations
 import re
 from collections import Counter
 
+from addressing import apply_derived_addresses
 from models import HardwareIssue, Project, Severity, Signal, SignalType, ValidationIssue
 
 
@@ -54,11 +55,15 @@ def validate_signal(signal: Signal, project: Project | None = None) -> list[Vali
 
 def validate_project(project: Project) -> list[ValidationIssue]:
     issues: list[ValidationIssue] = []
-    included = [signal for signal in project.signals if signal.include_in_output]
+    try:
+        validation_project = apply_derived_addresses(project)
+    except ValueError:
+        validation_project = project
+    included = [signal for signal in validation_project.signals if signal.include_in_output]
     names = Counter(signal.name.strip().lower() for signal in included if signal.name.strip())
     addresses = Counter(signal.address.strip().upper() for signal in included if signal.address.strip())
-    for signal in project.signals:
-        issues.extend(validate_signal(signal, project))
+    for signal in validation_project.signals:
+        issues.extend(validate_signal(signal, validation_project))
         if signal.include_in_output and signal.name and names[signal.name.strip().lower()] > 1:
             issues.append(_issue(Severity.ERROR, "Duplicate variable name.", signal, "name", "Rename or exclude one duplicate."))
         if signal.include_in_output and signal.address and addresses[signal.address.strip().upper()] > 1:
@@ -103,6 +108,34 @@ def validate_hardware(project: Project) -> list[HardwareIssue]:
                 channel_index=assignment.channel_index,
                 recommendation="Remove assignment or restore the missing signal.",
             ))
+        elif assignment.signal_id:
+            signal = signals_by_id[assignment.signal_id]
+            if signal.signal_type != card.signal_type:
+                issues.append(HardwareIssue(
+                    severity=Severity.ERROR,
+                    message=(
+                        f"Signal type {signal.signal_type.value} does not match "
+                        f"card type {card.signal_type.value}."
+                    ),
+                    card_id=assignment.card_id,
+                    channel_index=assignment.channel_index,
+                    recommendation="Assign the signal to a matching IO card type.",
+                ))
+            if (
+                signal.analog_signal_type
+                and card.analog_signal_type
+                and signal.analog_signal_type.strip().casefold() != card.analog_signal_type.strip().casefold()
+            ):
+                issues.append(HardwareIssue(
+                    severity=Severity.ERROR,
+                    message=(
+                        f"Analog signal type {signal.analog_signal_type} does not match "
+                        f"card analog type {card.analog_signal_type}."
+                    ),
+                    card_id=assignment.card_id,
+                    channel_index=assignment.channel_index,
+                    recommendation="Use a matching analog range/sensor type or clear the unknown analog type.",
+                ))
 
         if card.channel_count > 0 and assignment.channel_index >= card.channel_count:
             issues.append(HardwareIssue(

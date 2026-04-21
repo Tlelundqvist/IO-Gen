@@ -56,6 +56,8 @@ def project_from_dict(data: dict[str, Any]) -> Project:
         version=data.get("version", "0.1.0"),
         raw_preview_columns=list(data.get("raw_preview_columns", [])),
         notes=data.get("notes", ""),
+        plc_name=data.get("plc_name", ""),
+        io_name=data.get("io_name", ""),
     )
     project.signals = [
         Signal(**_migrate_signal_dict(signal)) if isinstance(signal, dict) else signal

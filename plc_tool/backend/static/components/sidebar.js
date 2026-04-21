@@ -1,0 +1,3 @@
+function sidebarPanel() {
+  return {};
+}
