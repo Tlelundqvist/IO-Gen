@@ -628,6 +628,23 @@
         </div>
       </section>
     </main>
+
+    <!-- Toast notifications -->
+    <div class="fixed bottom-4 right-4 z-50 flex flex-col gap-2" aria-live="polite">
+      <template x-for="toast in toasts" :key="toast.id">
+        <div
+          class="flex max-w-sm items-start gap-3 rounded-lg px-4 py-3 text-sm shadow-lg"
+          :class="toast.type === 'error' ? 'bg-red-600 text-white' : 'bg-zinc-900 text-white'"
+        >
+          <span x-text="toast.message" class="flex-1"></span>
+          <button
+            type="button"
+            x-on:click="toasts = toasts.filter(t => t.id !== toast.id)"
+            class="shrink-0 text-white/70 hover:text-white"
+          >&#x2715;</button>
+        </div>
+      </template>
+    </div>
   </div>
 </body>
 </html>

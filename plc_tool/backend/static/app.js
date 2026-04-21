@@ -15,6 +15,7 @@ function plcApp() {
     view: "empty",
     saveStatus: "Idle",
     error: "",
+    toasts: [],
 
     async init() {
       await this.refreshProjects();
@@ -43,12 +44,22 @@ function plcApp() {
       if (!response.ok) {
         const message = payload && payload.detail ? payload.detail : "Request failed";
         this.saveStatus = "Error";
-        this.error = Array.isArray(message) ? message.map((item) => item.msg).join(", ") : message;
-        throw new Error(this.error);
+        const text = Array.isArray(message) ? message.map((item) => item.msg).join(", ") : message;
+        this.error = text;
+        this.showToast(text, "error");
+        throw new Error(text);
       }
 
       this.saveStatus = "Saved";
       return payload;
+    },
+
+    showToast(message, type = "error") {
+      const id = Date.now() + Math.random();
+      this.toasts.push({ id, message, type });
+      setTimeout(() => {
+        this.toasts = this.toasts.filter((t) => t.id !== id);
+      }, 4000);
     },
 
     async refreshProjects() {
