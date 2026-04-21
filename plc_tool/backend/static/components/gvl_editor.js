@@ -37,7 +37,11 @@ function gvlEditor() {
 
     validationErrors(row) {
       const errors = [];
-      if (!row.name || !row.name.trim()) errors.push("Name required");
+      if (!row.name || !row.name.trim()) {
+        errors.push("Name required");
+      } else if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(row.name.trim())) {
+        errors.push("Invalid: letters/digits/underscores only, start with letter or underscore");
+      }
       if (!row.signal_type) errors.push("Type required");
       if (!row.plc_data_type) errors.push("Data type required");
       return errors;

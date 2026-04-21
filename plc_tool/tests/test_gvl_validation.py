@@ -121,3 +121,25 @@ def test_duplicate_address_update_rejected(client_session):
 
     response = client.put(f"/api/gvl/signals/{s2.id}", json={"address": "%IX0.0"})
     assert response.status_code == 409
+
+
+def test_invalid_identifier_rejected(client_session):
+    client, session = client_session
+    block = _seed_block(session)
+
+    for invalid in ["123Start", "DI-Start", "DI Start"]:
+        response = client.post(f"/api/gvl/gvl/{block.id}/signals", json={
+            "name": invalid, "plc_data_type": "BOOL", "signal_type": "DI"
+        })
+        assert response.status_code in (422, 409), f"Expected 422/409 for '{invalid}', got {response.status_code}"
+
+
+def test_valid_identifier_accepted(client_session):
+    client, session = client_session
+    block = _seed_block(session)
+
+    for valid in ["DI_Start", "_Internal", "Pump01Run", "x"]:
+        response = client.post(f"/api/gvl/gvl/{block.id}/signals", json={
+            "name": valid, "plc_data_type": "BOOL", "signal_type": "DI"
+        })
+        assert response.status_code == 201, f"Expected 201 for '{valid}', got {response.status_code}"

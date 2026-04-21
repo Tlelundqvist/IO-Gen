@@ -317,6 +317,11 @@ def list_project_signals(project_id: int, session: SessionDep):
 @router.post("/gvl/{gvl_id}/signals", response_model=SignalOut, status_code=201)
 def create_signal(gvl_id: int, body: SignalCreate, session: SessionDep):
     _get_block_or_404(gvl_id, session)
+    if not _IEC_IDENTIFIER.match(body.name):
+        raise HTTPException(
+            status_code=422,
+            detail=f"Invalid identifier '{body.name}': must start with letter or underscore, contain only letters/digits/underscores",
+        )
     existing_name = session.exec(
         select(Signal).where(Signal.gvl_block_id == gvl_id, Signal.name == body.name)
     ).first()
