@@ -114,7 +114,9 @@ def _signals_for_project(project_id: int, session: Session) -> list[Signal]:
     ).all()
 
 
-def _csv_escape(value: str) -> str:
+def _csv_escape(value: str | None) -> str:
+    if not value:
+        return ""
     if any(c in value for c in [";", '"', "\n", "\r"]):
         return '"' + value.replace('"', '""') + '"'
     return value
