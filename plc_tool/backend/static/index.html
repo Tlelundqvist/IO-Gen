@@ -239,6 +239,7 @@
           </div>
           <div class="mb-3 flex flex-wrap items-center gap-2 text-sm">
             <span class="text-zinc-500" x-text="selectedSignalIds.length + ' selected'"></span>
+            <input type="search" x-model="signalFilter" placeholder="Filter signals..." class="rounded-md border border-zinc-200 px-3 py-1.5 text-sm w-48 focus:outline-none focus:ring-1 focus:ring-zinc-400">
             <select x-model="fillField" class="rounded-md border border-zinc-300 bg-white px-2 py-1">
               <option value="system">System</option>
               <option value="component_identifier">Component</option>
@@ -280,7 +281,7 @@
                 </tr>
               </thead>
               <tbody class="divide-y divide-zinc-100">
-                <template x-for="(signal, rowIndex) in signals" x-bind:key="signal.id">
+                <template x-for="(signal, rowIndex) in filteredSignals()" x-bind:key="signal.id">
                   <tr class="hover:bg-zinc-50" x-bind:class="isSelected(signal) ? 'row-selected' : ''" draggable="true" x-on:dragstart="dragStart(rowIndex)" x-on:dragover.prevent x-on:drop="dropRow(rowIndex)">
                     <td class="px-3 py-2 text-zinc-400">
                       <div class="flex items-center gap-2">

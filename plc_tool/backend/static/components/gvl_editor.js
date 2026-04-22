@@ -18,6 +18,18 @@ function gvlEditor() {
     modbusEdit: null,
     modbusDraft: {},
     fillField: "system",
+    signalFilter: "",
+
+    filteredSignals() {
+      if (!this.signalFilter) return this.signals;
+      const q = this.signalFilter.toLowerCase();
+      return this.signals.filter((s) =>
+        (s.name || "").toLowerCase().includes(q) ||
+        (s.description || "").toLowerCase().includes(q) ||
+        (s.system || "").toLowerCase().includes(q) ||
+        (s.signal_type || "").toLowerCase().includes(q)
+      );
+    },
 
     cellKey(row, field) {
       return `${row.id}:${field}`;
