@@ -67,6 +67,17 @@ function gvlEditor() {
       return this.validationErrors(row).join(", ");
     },
 
+    namingWarning(row) {
+      if (!row.name || !row.signal_type) return "";
+      const prefixMap = { DI: "DI_", DO: "DO_", AI: "AI_", AO: "AO_" };
+      const expected = prefixMap[row.signal_type];
+      if (!expected) return "";
+      if (!row.name.toUpperCase().startsWith(expected)) {
+        return `Name should start with ${expected}`;
+      }
+      return "";
+    },
+
     startEdit(row, field) {
       this.edit = { id: row.id, field, original: row[field] ?? "" };
       this.draft = row[field] ?? "";
