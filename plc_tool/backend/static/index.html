@@ -396,6 +396,11 @@
           <aside x-show="showModbusPanel" class="fixed bottom-0 right-0 top-0 z-20 w-[400px] border-l border-zinc-200 bg-white shadow-lg">
             <div class="flex h-14 items-center justify-between border-b border-zinc-200 px-4"><h2 class="text-sm font-semibold">Modbus</h2><button type="button" x-on:click="showModbusPanel = false" class="text-sm text-zinc-500">Close</button></div>
             <div class="flex gap-2 border-b border-zinc-200 p-3"><button type="button" x-on:click="autoAssignModbus()" class="rounded-md bg-zinc-900 px-3 py-2 text-sm text-white">Auto-assign</button><button type="button" x-on:click="exportModbusCsv()" class="rounded-md border border-zinc-200 px-3 py-2 text-sm">Export CSV</button></div>
+            <div x-show="modbusSummary().length > 0" class="flex flex-wrap gap-2 border-b border-zinc-100 px-3 py-2">
+              <template x-for="s in modbusSummary()" x-bind:key="s.type">
+                <span class="rounded-full bg-zinc-100 px-2 py-0.5 text-xs text-zinc-700" x-text="`${s.type}: ${s.count} (${s.min}–${s.max})`"></span>
+              </template>
+            </div>
             <div class="h-[calc(100%-110px)] overflow-auto">
               <template x-for="row in modbusRows" x-bind:key="row.id">
                 <div class="border-b border-zinc-100 p-3 text-sm">

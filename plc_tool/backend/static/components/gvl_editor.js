@@ -437,6 +437,18 @@ function gvlEditor() {
       return signal ? signal.name : "";
     },
 
+    modbusSummary() {
+      const types = ["HR", "IR", "CO", "DI"];
+      return types.map((type) => {
+        const rows = this.modbusRows.filter((r) => r.register_type === type);
+        if (rows.length === 0) return null;
+        const addresses = rows.map((r) => Number(r.register_address));
+        const min = Math.min(...addresses);
+        const max = Math.max(...addresses);
+        return { type, count: rows.length, min, max };
+      }).filter(Boolean);
+    },
+
     async saveModbusField(row, field, value) {
       const oldValue = row[field];
       const oldManual = row.manual;
