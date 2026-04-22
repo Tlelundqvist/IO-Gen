@@ -152,6 +152,19 @@ function hardwarePanel() {
       return this.hardwareAssignments.filter((assignment) => assignment.card_id === card.id).length;
     },
 
+    cardUtilizationText(card) {
+      if (!card) return "";
+      return `${this.assignedCount(card)}/${card.channel_count}`;
+    },
+
+    cardUtilizationColor(card) {
+      if (!card || Number(card.channel_count) <= 0) return "text-zinc-400";
+      const pct = this.assignedCount(card) / Number(card.channel_count);
+      if (pct >= 1) return "text-red-600 font-semibold";
+      if (pct >= 0.8) return "text-amber-600 font-semibold";
+      return "text-zinc-500";
+    },
+
     cardWidth(card) {
       if (!card || Number(card.channel_count) <= 0) return 0;
       return card.signal_type === "DI" || card.signal_type === "DO"

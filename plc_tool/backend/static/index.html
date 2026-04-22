@@ -462,7 +462,7 @@
                   <template x-for="card in hardwareCards" x-bind:key="card.id">
                     <button type="button" class="io-module text-left" x-on:click="selectCard(card)" x-bind:class="[cardColor(card), selectedCardId === card.id ? 'ring-2 ring-zinc-900 dark:ring-zinc-100' : '']">
                       <div><div class="font-semibold" x-text="cardTitle(card)"></div><div x-text="card.card_type"></div></div>
-                      <div class="text-zinc-500" x-text="card.channel_count + ' ch'"></div>
+                      <div x-bind:class="cardUtilizationColor(card)" x-text="cardUtilizationText(card) + ' ch'"></div>
                     </button>
                   </template>
                   <div class="io-module"><div class="font-semibold">750-600</div><div>End</div></div>
