@@ -271,6 +271,27 @@ function gvlEditor() {
       this.closePaste();
     },
 
+    async importCSV(file) {
+      if (!this.currentGVL || !file) return;
+      const formData = new FormData();
+      formData.append("file", file);
+      this.saveStatus = "Saving";
+      const response = await fetch(`/api/gvl/gvl/${this.currentGVL.id}/signals/import-csv`, {
+        method: "POST",
+        body: formData,
+      });
+      if (!response.ok) {
+        const data = await response.json().catch(() => ({}));
+        this.saveStatus = "Error";
+        this.showToast((data.detail || "Import failed"), "error");
+        return;
+      }
+      const imported = await response.json();
+      this.signals = [...this.signals, ...imported];
+      this.saveStatus = "Saved";
+      this.showToast(`Imported ${imported.length} signal${imported.length !== 1 ? "s" : ""}`, "success");
+    },
+
     closePaste() {
       this.showPasteModal = false;
       this.stText = "";

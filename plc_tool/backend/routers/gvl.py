@@ -1,7 +1,9 @@
+import csv
+import io
 import re
 from typing import Annotated, Optional
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, UploadFile
 from pydantic import BaseModel
 from sqlmodel import Session, select
 
@@ -388,6 +390,48 @@ def batch_create_signals(gvl_id: int, body: SignalBatch, session: SessionDep):
             raise HTTPException(status_code=409, detail=f"Duplicate signal name '{s.name}'")
         seen.add(s.name)
         records.append(Signal(gvl_block_id=gvl_id, **s.model_dump()))
+    for r in records:
+        session.add(r)
+    session.commit()
+    for r in records:
+        session.refresh(r)
+    return [_signal_to_out(r) for r in records]
+
+
+@router.post("/gvl/{gvl_id}/signals/import-csv", response_model=list[SignalOut], status_code=201)
+async def import_signals_from_csv(gvl_id: int, file: UploadFile, session: SessionDep):
+    _get_block_or_404(gvl_id, session)
+    content = await file.read()
+    text = content.decode("utf-8-sig").lstrip("\ufeff")
+    reader = csv.DictReader(io.StringIO(text), delimiter=";")
+    existing_names = {
+        s.name for s in session.exec(select(Signal).where(Signal.gvl_block_id == gvl_id)).all()
+    }
+    max_sort = max(
+        (s.sort_order for s in session.exec(select(Signal).where(Signal.gvl_block_id == gvl_id)).all()),
+        default=-1,
+    )
+    records: list[Signal] = []
+    seen: set[str] = set()
+    for row in reader:
+        name = (row.get("Name") or "").strip()
+        if not name or name in existing_names or name in seen:
+            continue
+        if not _IEC_IDENTIFIER.match(name):
+            continue
+        seen.add(name)
+        max_sort += 1
+        records.append(Signal(
+            gvl_block_id=gvl_id,
+            name=name,
+            signal_type=(row.get("SignalType") or "DI").strip(),
+            plc_data_type=(row.get("DataType") or "BOOL").strip(),
+            address=(row.get("Address") or "").strip(),
+            description=(row.get("Description") or "").strip(),
+            system=(row.get("System") or "").strip(),
+            engineering_unit=(row.get("EngineeringUnit") or "").strip(),
+            sort_order=max_sort,
+        ))
     for r in records:
         session.add(r)
     session.commit()

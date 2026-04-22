@@ -4,3 +4,4 @@ sqlmodel
 openpyxl
 jinja2
 httpx
+python-multipart

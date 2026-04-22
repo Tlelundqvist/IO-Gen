@@ -218,6 +218,18 @@
             <div class="flex flex-wrap justify-end gap-2">
               <button type="button" x-on:click="addBlankSignal()" class="rounded-md bg-zinc-900 px-3 py-2 text-sm font-medium text-white hover:bg-zinc-800">+ Add signal</button>
               <button type="button" x-on:click="showPasteModal = true" class="rounded-md border border-zinc-200 bg-white px-3 py-2 text-sm text-zinc-700 hover:bg-zinc-50">Paste ST code</button>
+              <input
+                type="file"
+                id="csv-import-input"
+                accept=".csv"
+                class="hidden"
+                x-on:change="importCSV($event.target.files[0]); $event.target.value = ''"
+              />
+              <button
+                type="button"
+                x-on:click="document.getElementById('csv-import-input').click()"
+                class="rounded-md border border-zinc-200 bg-white px-3 py-2 text-sm text-zinc-700 hover:bg-zinc-50"
+              >Import CSV</button>
               <button type="button" x-on:click="openModulePicker()" class="rounded-md border border-zinc-200 bg-white px-3 py-2 text-sm text-zinc-700 hover:bg-zinc-50">Add from module</button>
               <button type="button" x-on:click="generateGVL()" class="rounded-md border border-zinc-200 bg-white px-3 py-2 text-sm text-zinc-700 hover:bg-zinc-50">Generate GVL</button>
               <button type="button" x-on:click="downloadIoTest()" class="rounded-md border border-zinc-200 bg-white px-3 py-2 text-sm text-zinc-700 hover:bg-zinc-50">IO Test Protocol</button>
