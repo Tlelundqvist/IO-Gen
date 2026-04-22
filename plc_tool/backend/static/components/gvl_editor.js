@@ -292,6 +292,22 @@ function gvlEditor() {
       this.showToast(`Imported ${imported.length} signal${imported.length !== 1 ? "s" : ""}`, "success");
     },
 
+    async exportCODESYS() {
+      if (!this.currentGVL) return;
+      const response = await fetch(`/api/gvl/${this.currentGVL.id}/codesys-xml`);
+      if (!response.ok) {
+        this.showToast("Export failed", "error");
+        return;
+      }
+      const blob = await response.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `${this.currentGVL.name}.xml`;
+      a.click();
+      URL.revokeObjectURL(url);
+    },
+
     closePaste() {
       this.showPasteModal = false;
       this.stText = "";

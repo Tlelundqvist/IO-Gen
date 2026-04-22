@@ -234,6 +234,39 @@ def export_modbus_csv(gvl_block_id: int, session: SessionDep):
     )
 
 
+@router.get("/gvl/{gvl_block_id}/codesys-xml")
+def export_codesys_xml(gvl_block_id: int, session: SessionDep):
+    block = _get_block_or_404(gvl_block_id, session)
+    code = _render_block(block, session)
+    xml = (
+        '<?xml version="1.0" encoding="utf-8"?>\n'
+        '<PLCopenXML xmlns="http://www.3s-software.com/schemas/CoDeSys-3.5.0.40"'
+        ' xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">\n'
+        "  <GVL>\n"
+        f"    <Name>{_xml_escape(block.name)}</Name>\n"
+        "    <Declaration><![CDATA["
+        f"{code}"
+        "]]></Declaration>\n"
+        "  </GVL>\n"
+        "</PLCopenXML>\n"
+    )
+    return Response(
+        content=xml,
+        media_type="application/xml; charset=utf-8",
+        headers={"Content-Disposition": f'attachment; filename="{block.name}.xml"'},
+    )
+
+
+def _xml_escape(value: str) -> str:
+    return (
+        value
+        .replace("&", "&amp;")
+        .replace("<", "&lt;")
+        .replace(">", "&gt;")
+        .replace('"', "&quot;")
+    )
+
+
 def _csv_cell(value: str) -> str:
     if any(char in value for char in [';', '"', "\n", "\r"]):
         return '"' + value.replace('"', '""') + '"'

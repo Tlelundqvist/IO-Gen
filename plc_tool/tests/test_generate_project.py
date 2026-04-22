@@ -76,3 +76,35 @@ def test_generate_project_gvl_404_unknown_project(client_session):
 
     response = client.post("/api/projects/9999/gvl")
     assert response.status_code == 404
+
+
+def test_export_codesys_xml_structure(client_session):
+    client, session = client_session
+    project = Project(name="P1")
+    session.add(project)
+    session.commit()
+    session.refresh(project)
+    block = GVLBlock(project_id=project.id, name="GVL_IO", gvl_type="IO")
+    session.add(block)
+    session.commit()
+    session.refresh(block)
+    session.add(Signal(gvl_block_id=block.id, name="DI_Start", plc_data_type="BOOL", signal_type="DI"))
+    session.commit()
+
+    response = client.get(f"/api/gvl/{block.id}/codesys-xml")
+    assert response.status_code == 200
+    assert "application/xml" in response.headers["content-type"]
+    body = response.text
+    assert 'xmlns="http://www.3s-software.com/schemas/CoDeSys-3.5.0.40"' in body
+    assert "<![CDATA[" in body
+    assert "VAR_GLOBAL" in body
+    assert "DI_Start" in body
+    assert "END_VAR" in body
+    assert "<Name>GVL_IO</Name>" in body
+
+
+def test_export_codesys_xml_404_unknown_block(client_session):
+    client, session = client_session
+
+    response = client.get("/api/gvl/9999/codesys-xml")
+    assert response.status_code == 404
