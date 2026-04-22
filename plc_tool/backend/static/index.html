@@ -209,7 +209,7 @@
           </div>
         </div>
 
-        <div x-show="view === 'signals'" x-data="gvlEditor()" class="relative min-h-full p-5">
+        <div x-show="view === 'signals'" x-data="gvlEditor()" x-on:keydown.window="handleKeyDown($event)" class="relative min-h-full p-5">
           <div class="mb-4 flex items-center justify-between">
             <div>
               <h1 class="text-lg font-semibold" x-text="currentGVL ? currentGVL.name : 'All signals'"></h1>

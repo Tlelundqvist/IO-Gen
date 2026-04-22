@@ -250,6 +250,58 @@ function gvlEditor() {
       }
     },
 
+    async deleteSelected() {
+      if (this.selectedSignalIds.length === 0) return;
+      if (this.edit) return;
+      const count = this.selectedSignalIds.length;
+      if (!confirm(`Delete ${count} signal${count !== 1 ? "s" : ""}?`)) return;
+      const ids = [...this.selectedSignalIds];
+      this.signals = this.signals.filter((s) => !ids.includes(s.id));
+      this.selectedSignalIds = [];
+      await Promise.all(ids.map((id) => this.api("DELETE", `/api/gvl/signals/${id}`)));
+      await this.loadProjectHardwareContext();
+    },
+
+    async duplicateSelected() {
+      if (this.selectedSignalIds.length === 0 || !this.currentGVL) return;
+      const rows = this.sortedSelectedRows();
+      const created = [];
+      for (const row of rows) {
+        const base = row.name.replace(/_copy(\d+)?$/, "");
+        const existing = this.signals.map((s) => s.name);
+        let suffix = 1;
+        let newName = `${base}_copy`;
+        while (existing.includes(newName) || created.some((s) => s.name === newName)) {
+          newName = `${base}_copy${suffix++}`;
+        }
+        const signal = await this.api("POST", `/api/gvl/gvl/${this.currentGVL.id}/signals`, {
+          name: newName,
+          signal_type: row.signal_type,
+          plc_data_type: row.plc_data_type,
+          description: row.description,
+          system: row.system,
+          engineering_unit: row.engineering_unit,
+          sort_order: this.signals.length + created.length,
+        });
+        created.push(signal);
+      }
+      this.signals = [...this.signals, ...created];
+      this.selectedSignalIds = created.map((s) => s.id);
+    },
+
+    handleKeyDown(event) {
+      if (this.edit) return;
+      if (document.activeElement && ["INPUT", "SELECT", "TEXTAREA"].includes(document.activeElement.tagName)) return;
+      if (event.key === "Delete" && this.selectedSignalIds.length > 0) {
+        event.preventDefault();
+        this.deleteSelected();
+      }
+      if ((event.ctrlKey || event.metaKey) && event.key === "d" && this.selectedSignalIds.length > 0) {
+        event.preventDefault();
+        this.duplicateSelected();
+      }
+    },
+
     dragStart(index) {
       this.dragIndex = index;
     },
