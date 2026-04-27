@@ -1,17 +1,37 @@
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import UTC, datetime
 from typing import Optional
 
 from sqlmodel import Field, SQLModel
+
+
+def _utc_now() -> datetime:
+    return datetime.now(UTC)
 
 
 class Project(SQLModel, table=True):
     id: Optional[int] = Field(default=None, primary_key=True)
     name: str
     notes: str = ""
-    created_at: datetime = Field(default_factory=datetime.utcnow)
-    updated_at: datetime = Field(default_factory=datetime.utcnow)
+    input_process_start_byte: int = 2
+    output_process_start_byte: int = 0
+    align_input_word_boundary: bool = True
+    align_output_word_boundary: bool = True
+    created_at: datetime = Field(default_factory=_utc_now)
+    updated_at: datetime = Field(default_factory=_utc_now)
+
+
+class ProjectHistory(SQLModel, table=True):
+    id: Optional[int] = Field(default=None, primary_key=True)
+    project_id: int = Field(foreign_key="project.id")
+    timestamp: datetime = Field(default_factory=_utc_now)
+    user: str = ""
+    action: str
+    entity_type: str
+    entity_id: int
+    before_json: str = ""
+    after_json: str = ""
 
 
 class GVLBlock(SQLModel, table=True):
@@ -47,6 +67,7 @@ class Signal(SQLModel, table=True):
     include_in_output: bool = True
     raw_enabled: bool = False
     fault_alarm_enabled: bool = False
+    address_locked: bool = False
     notes: str = ""
     sort_order: int = 0
 
@@ -96,6 +117,12 @@ class HardwareCard(SQLModel, table=True):
     rack: int = 0
     slot: int = 0
     channel_count: int
+    process_input_bytes: int = 0
+    process_output_bytes: int = 0
+    data_input_offset_bytes: int = 0
+    data_output_offset_bytes: int = 0
+    manual_input_address_base: str = ""
+    manual_output_address_base: str = ""
     signal_type: str
     analog_signal_type: str = ""
 

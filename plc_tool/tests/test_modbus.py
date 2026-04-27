@@ -68,3 +68,15 @@ def test_auto_assign_uses_custom_start_address_per_type():
         (RegisterType.DI, 10),
         (RegisterType.IR, 10),
     ]
+
+
+def test_auto_assign_without_existing_argument_is_stateless():
+    first = auto_assign_addresses([signal(1, "AO", "INT")])
+    second = auto_assign_addresses([signal(2, "AO", "INT")])
+
+    assert [(m.register_type, m.register_address) for m in first] == [
+        (RegisterType.HR, 1),
+    ]
+    assert [(m.register_type, m.register_address) for m in second] == [
+        (RegisterType.HR, 1),
+    ]

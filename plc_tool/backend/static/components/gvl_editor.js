@@ -19,6 +19,45 @@ function gvlEditor() {
     modbusDraft: {},
     fillField: "system",
     signalFilter: "",
+    linkSignalId: null,
+    linkOptions: [],
+    renamingGVL: false,
+    gvlNameDraft: "",
+    gvlNameError: "",
+    showDeleteGVLModal: false,
+    gvlDeleteStats: null,
+    gvlDeleteConfirmText: "",
+    compactTable: typeof window !== "undefined" ? window.innerWidth < 1024 : false,
+    showMoreColumns: false,
+    editFieldOrder: ["system", "component_identifier", "name", "signal_type", "plc_data_type", "address", "normal_state", "engineering_unit"],
+    currentPage: 1,
+    pageSize: 100,
+    dragSignalId: null,
+    selectedCell: null,
+    fillPreview: null,
+    fillDrag: null,
+    fillDragCleanup: null,
+    fillHandleRect: null,
+    fillFields: ["system", "component_identifier", "name", "signal_type", "plc_data_type", "normal_state", "engineering_unit"],
+
+    initResponsiveTable() {
+      const sync = () => {
+        this.compactTable = window.innerWidth < 1024;
+        if (!this.compactTable) {
+          this.showMoreColumns = true;
+        }
+        this.positionFillHandle();
+      };
+      sync();
+      window.addEventListener("resize", sync);
+      window.addEventListener("scroll", () => this.positionFillHandle(), true);
+    },
+
+    showColumn(column) {
+      if (!this.compactTable) return true;
+      const essential = new Set(["system", "name", "signal_type", "plc_data_type", "address", "actions"]);
+      return essential.has(column) || this.showMoreColumns;
+    },
 
     filteredSignals() {
       if (!this.signalFilter) return this.signals;
@@ -31,8 +70,216 @@ function gvlEditor() {
       );
     },
 
+    totalFilteredSignals() {
+      return this.filteredSignals().length;
+    },
+
+    pageCount() {
+      return Math.max(1, Math.ceil(this.totalFilteredSignals() / this.pageSize));
+    },
+
+    clampedPage() {
+      return Math.min(Math.max(this.currentPage, 1), this.pageCount());
+    },
+
+    paginatedSignals() {
+      const page = this.clampedPage();
+      if (page !== this.currentPage) {
+        this.currentPage = page;
+      }
+      const rows = this.filteredSignals();
+      const start = (page - 1) * this.pageSize;
+      return rows.slice(start, start + this.pageSize);
+    },
+
+    pageStartIndex() {
+      if (this.totalFilteredSignals() === 0) return 0;
+      return ((this.clampedPage() - 1) * this.pageSize) + 1;
+    },
+
+    pageEndIndex() {
+      return Math.min(this.clampedPage() * this.pageSize, this.totalFilteredSignals());
+    },
+
+    goToPage(page) {
+      this.currentPage = Math.min(Math.max(page, 1), this.pageCount());
+    },
+
+    canReorderSignals() {
+      return !this.signalFilter && this.pageCount() === 1;
+    },
+
     cellKey(row, field) {
       return `${row.id}:${field}`;
+    },
+
+    fillDownUtils() {
+      return window.FillDownUtils || {
+        parseSuffix: () => null,
+        nextFilledValue: (value) => value,
+        generateFillRange: (value, count) => Array.from({ length: count }, () => value),
+      };
+    },
+
+    isFillField(field) {
+      return this.fillFields.includes(field);
+    },
+
+    activeCellRows(field) {
+      if (!this.selectedCell || this.selectedCell.field !== field) return [];
+      const rows = this.paginatedSignals();
+      const anchorIndex = rows.findIndex((row) => row.id === this.selectedCell.rowId);
+      const endIndex = rows.findIndex((row) => row.id === (this.selectedCell.rangeRowId ?? this.selectedCell.rowId));
+      if (anchorIndex === -1 || endIndex === -1) return [];
+      const start = Math.min(anchorIndex, endIndex);
+      const end = Math.max(anchorIndex, endIndex);
+      return rows.slice(start, end + 1);
+    },
+
+    activateCell(row, field, event = null) {
+      if (!this.isFillField(field)) return;
+      if (event && event.shiftKey && this.selectedCell && this.selectedCell.field === field) {
+        this.selectedCell = {
+          rowId: this.selectedCell.rowId,
+          field,
+          rangeRowId: row.id,
+        };
+      } else {
+        this.selectedCell = { rowId: row.id, field, rangeRowId: row.id };
+      }
+      this.fillPreview = null;
+      this.$nextTick(() => this.positionFillHandle());
+    },
+
+    isCellSelected(row, field) {
+      return this.activeCellRows(field).some((candidate) => candidate.id === row.id);
+    },
+
+    previewRowsForField(field) {
+      if (!this.fillPreview || this.fillPreview.field !== field) return [];
+      const rows = this.paginatedSignals();
+      const originIndex = rows.findIndex((row) => row.id === this.fillPreview.originRowId);
+      const targetIndex = rows.findIndex((row) => row.id === this.fillPreview.targetRowId);
+      if (originIndex === -1 || targetIndex === -1 || originIndex === targetIndex) return [];
+      const start = Math.min(originIndex, targetIndex);
+      const end = Math.max(originIndex, targetIndex);
+      return rows.slice(start, end + 1);
+    },
+
+    isFillPreview(row, field) {
+      return this.previewRowsForField(field).some((candidate) => candidate.id === row.id);
+    },
+
+    cellAccentClasses(row, field) {
+      if (this.isFillPreview(row, field)) {
+        return "ring-2 ring-sky-300 ring-inset bg-sky-50";
+      }
+      if (this.isCellSelected(row, field)) {
+        return "ring-2 ring-sky-500 ring-inset";
+      }
+      return "";
+    },
+
+    positionFillHandle() {
+      if (!this.selectedCell || !this.isFillField(this.selectedCell.field)) {
+        this.fillHandleRect = null;
+        return;
+      }
+      const key = `${this.selectedCell.rowId}:${this.selectedCell.field}`;
+      const surface = this.$root;
+      const cell = surface ? Array.from(surface.querySelectorAll(`[data-fill-cell="${key}"]`)).find((candidate) => candidate.offsetParent !== null) : null;
+      if (!surface || !cell || !this.isCellSelected({ id: this.selectedCell.rowId }, this.selectedCell.field)) {
+        this.fillHandleRect = null;
+        return;
+      }
+      const surfaceRect = surface.getBoundingClientRect();
+      const cellRect = cell.getBoundingClientRect();
+      this.fillHandleRect = {
+        left: cellRect.right - surfaceRect.left - 8,
+        top: cellRect.bottom - surfaceRect.top - 8,
+      };
+    },
+
+    hasFillHandle() {
+      return Boolean(this.fillHandleRect && this.selectedCell && this.activeCellRows(this.selectedCell.field).length > 0);
+    },
+
+    fillHandleStyle() {
+      if (!this.fillHandleRect) return "";
+      return `left:${this.fillHandleRect.left}px;top:${this.fillHandleRect.top}px;`;
+    },
+
+    fillTargetFromPoint(clientX, clientY, field) {
+      const elements = document.elementsFromPoint(clientX, clientY);
+      const match = elements.find((element) => element.dataset && element.dataset.fillField === field && element.dataset.fillRowId);
+      return match ? Number(match.dataset.fillRowId) : null;
+    },
+
+    updateFillPreviewFromPoint(clientX, clientY) {
+      if (!this.fillDrag) return;
+      const targetRowId = this.fillTargetFromPoint(clientX, clientY, this.fillDrag.field);
+      if (!targetRowId || targetRowId === this.fillDrag.originRowId) {
+        this.fillPreview = null;
+        return;
+      }
+      this.fillPreview = {
+        field: this.fillDrag.field,
+        originRowId: this.fillDrag.originRowId,
+        targetRowId,
+      };
+    },
+
+    clearFillDrag() {
+      if (this.fillDragCleanup) {
+        this.fillDragCleanup();
+      }
+      this.fillDragCleanup = null;
+      this.fillDrag = null;
+      this.fillPreview = null;
+    },
+
+    startFillDrag(event) {
+      if (!this.selectedCell) return;
+      event.preventDefault();
+      event.stopPropagation();
+      const move = (moveEvent) => this.updateFillPreviewFromPoint(moveEvent.clientX, moveEvent.clientY);
+      const up = async (upEvent) => {
+        window.removeEventListener("mousemove", move);
+        window.removeEventListener("mouseup", up);
+        this.fillDragCleanup = null;
+        await this.finishFillDrag(upEvent);
+      };
+      this.fillDragCleanup = () => {
+        window.removeEventListener("mousemove", move);
+        window.removeEventListener("mouseup", up);
+      };
+      this.fillDrag = {
+        field: this.selectedCell.field,
+        originRowId: this.selectedCell.rowId,
+      };
+      window.addEventListener("mousemove", move);
+      window.addEventListener("mouseup", up);
+    },
+
+    async finishFillDrag(event) {
+      const preview = this.fillPreview;
+      const selectedCell = this.selectedCell;
+      const rows = preview ? this.previewRowsForField(preview.field) : [];
+      this.clearFillDrag();
+      if (!preview || !selectedCell) return;
+      if (rows.length < 2) return;
+      const originRow = rows.find((row) => row.id === preview.originRowId);
+      if (!originRow) return;
+      const orderedTargets = rows.filter((row) => row.id !== preview.originRowId);
+      const mode = (event.ctrlKey || event.metaKey) ? "copy" : "increment";
+      const values = this.fillDownUtils().generateFillRange(String(originRow[preview.field] ?? ""), orderedTargets.length, mode);
+      await this.batchUpdateField(orderedTargets, preview.field, (_, index) => values[index]);
+      this.selectedCell = {
+        rowId: selectedCell.rowId,
+        field: selectedCell.field,
+        rangeRowId: preview.targetRowId,
+      };
+      this.$nextTick(() => this.positionFillHandle());
     },
 
     isSelected(row) {
@@ -78,13 +325,173 @@ function gvlEditor() {
       return "";
     },
 
-    startEdit(row, field) {
+    startRenameGVL() {
+      this.renamingGVL = true;
+      this.gvlNameDraft = this.currentGVL ? this.currentGVL.name : "";
+      this.gvlNameError = "";
+    },
+
+    cancelRenameGVL() {
+      this.renamingGVL = false;
+      this.gvlNameDraft = "";
+      this.gvlNameError = "";
+    },
+
+    async saveGVLName() {
+      if (!this.currentGVL) return;
+      const name = (this.gvlNameDraft || "").trim();
+      if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(name) || name.length > 64) {
+        this.gvlNameError = "Use IEC name: letter/underscore first, max 64 chars";
+        return;
+      }
+      const updated = await this.api("PUT", `/api/gvl/gvl/${this.currentGVL.id}`, { name });
+      const blocks = this.projectGvlBlocks().map((block) => block.id === updated.id ? updated : block);
+      this.gvlBlocksByProject[this.currentProject.id] = blocks;
+      this.currentGVL = updated;
+      this.cancelRenameGVL();
+    },
+
+    async openDeleteGVLModal() {
+      if (!this.currentGVL) return;
+      this.gvlDeleteStats = await this.api("GET", `/api/gvl/${this.currentGVL.id}/stats`);
+      this.gvlDeleteConfirmText = "";
+      this.showDeleteGVLModal = true;
+    },
+
+    closeDeleteGVLModal() {
+      this.showDeleteGVLModal = false;
+      this.gvlDeleteStats = null;
+      this.gvlDeleteConfirmText = "";
+    },
+
+    canDeleteGVL() {
+      if (!this.gvlDeleteStats || !this.currentGVL) return false;
+      if (this.gvlDeleteStats.signal_count <= 50) return true;
+      return this.gvlDeleteConfirmText.trim() === this.currentGVL.name;
+    },
+
+    async confirmDeleteGVL() {
+      if (!this.currentGVL || !this.canDeleteGVL()) return;
+      const deletedId = this.currentGVL.id;
+      await this.api("DELETE", `/api/gvl/gvl/${deletedId}`);
+      const remaining = this.projectGvlBlocks().filter((block) => block.id !== deletedId);
+      this.gvlBlocksByProject[this.currentProject.id] = remaining;
+      this.closeDeleteGVLModal();
+      if (remaining.length > 0) {
+        await this.loadGVL(remaining[0].id);
+      } else if (this.currentProject) {
+        this.currentGVL = null;
+        await this.loadAllSignals();
+      } else {
+        this.view = "empty";
+      }
+    },
+
+    startEdit(row, field, event = null) {
+      this.activateCell(row, field, event);
       this.edit = { id: row.id, field, original: row[field] ?? "" };
       this.draft = row[field] ?? "";
       this.$nextTick(() => {
         const input = this.$root.querySelector(`[data-edit="${this.cellKey(row, field)}"]`);
         if (input) input.focus();
       });
+    },
+
+    editFieldIndex(field) {
+      return this.editFieldOrder.indexOf(field);
+    },
+
+    isSelectField(field) {
+      return ["signal_type", "plc_data_type", "normal_state"].includes(field);
+    },
+
+    focusField(rowIndex, field) {
+      const rows = this.paginatedSignals();
+      const row = rows[rowIndex];
+      if (!row) return;
+      if (this.isSelectField(field)) {
+        this.$nextTick(() => {
+          const element = this.$root.querySelector(`[data-nav="${this.cellKey(row, field)}"]`);
+          if (element) element.focus();
+        });
+        return;
+      }
+      this.startEdit(row, field);
+    },
+
+    moveEdit(rowIndex, field, rowDelta = 0, fieldDelta = 0) {
+      const fieldIndex = this.editFieldIndex(field);
+      if (fieldIndex === -1) return;
+      let nextRowIndex = rowIndex + rowDelta;
+      let nextFieldIndex = fieldIndex + fieldDelta;
+      const rows = this.paginatedSignals();
+      const maxSteps = this.editFieldOrder.length * Math.max(rows.length, 1);
+      let steps = 0;
+      while (steps < maxSteps) {
+        while (nextFieldIndex < 0) {
+          nextFieldIndex += this.editFieldOrder.length;
+          nextRowIndex -= 1;
+        }
+        while (nextFieldIndex >= this.editFieldOrder.length) {
+          nextFieldIndex -= this.editFieldOrder.length;
+          nextRowIndex += 1;
+        }
+        if (!rows[nextRowIndex]) return;
+        const nextField = this.editFieldOrder[nextFieldIndex];
+        if (this.showColumn(nextField)) {
+          this.focusField(nextRowIndex, nextField);
+          return;
+        }
+        nextFieldIndex += fieldDelta >= 0 ? 1 : -1;
+        steps += 1;
+      }
+    },
+
+    async handleEditKeyDown(event, rowIndex, row, field) {
+      if (event.key === "Enter" || event.key === "ArrowDown") {
+        event.preventDefault();
+        await this.commitEdit(row, field);
+        this.moveEdit(rowIndex, field, 1, 0);
+        return;
+      }
+      if (event.key === "ArrowUp") {
+        event.preventDefault();
+        await this.commitEdit(row, field);
+        this.moveEdit(rowIndex, field, -1, 0);
+        return;
+      }
+      if (event.key === "Tab") {
+        event.preventDefault();
+        await this.commitEdit(row, field);
+        this.moveEdit(rowIndex, field, 0, event.shiftKey ? -1 : 1);
+      }
+    },
+
+    async handleSelectKeyDown(event, rowIndex, row, field) {
+      const saveCurrentField = async () => {
+        if (field === "signal_type") {
+          await this.saveSignalType(row, row[field]);
+          return;
+        }
+        await this.saveField(row, field, row[field]);
+      };
+      if (event.key === "Enter" || event.key === "ArrowDown") {
+        event.preventDefault();
+        await saveCurrentField();
+        this.moveEdit(rowIndex, field, 1, 0);
+        return;
+      }
+      if (event.key === "ArrowUp") {
+        event.preventDefault();
+        await saveCurrentField();
+        this.moveEdit(rowIndex, field, -1, 0);
+        return;
+      }
+      if (event.key === "Tab") {
+        event.preventDefault();
+        await saveCurrentField();
+        this.moveEdit(rowIndex, field, 0, event.shiftKey ? -1 : 1);
+      }
     },
 
     async commitEdit(row, field) {
@@ -96,7 +503,8 @@ function gvlEditor() {
 
       row[field] = newValue;
       try {
-        await this.api("PUT", `/api/gvl/signals/${row.id}`, { [field]: newValue });
+        const updated = await this.api("PUT", `/api/gvl/signals/${row.id}`, { [field]: newValue });
+        this.applySignalUpdate(row, updated);
       } catch (error) {
         row[field] = oldValue;
       }
@@ -108,11 +516,17 @@ function gvlEditor() {
       this.edit = null;
     },
 
+    applySignalUpdate(row, payload) {
+      if (!row || !payload || typeof payload !== "object") return;
+      Object.assign(row, payload);
+    },
+
     async saveField(row, field, value) {
       const oldValue = row[field];
       row[field] = value;
       try {
-        await this.api("PUT", `/api/gvl/signals/${row.id}`, { [field]: value });
+        const updated = await this.api("PUT", `/api/gvl/signals/${row.id}`, { [field]: value });
+        this.applySignalUpdate(row, updated);
       } catch (error) {
         row[field] = oldValue;
       }
@@ -122,33 +536,115 @@ function gvlEditor() {
       return this.signals.filter((signal) => this.selectedSignalIds.includes(signal.id));
     },
 
+    async batchUpdateField(rows, field, valueFactory) {
+      if (!this.currentGVL || rows.length === 0) return;
+      const previous = rows.map((row) => ({ id: row.id, value: row[field] }));
+      const updates = rows.map((row, index) => {
+        const value = valueFactory(row, index);
+        row[field] = value;
+        return { signal_id: row.id, field, value };
+      });
+      try {
+        const updatedRows = await this.api("PUT", `/api/gvl/gvl/${this.currentGVL.id}/signals/batch`, { updates });
+        const updatedById = new Map(updatedRows.map((row) => [row.id, row]));
+        rows.forEach((row) => {
+          const payload = updatedById.get(row.id);
+          if (payload) this.applySignalUpdate(row, payload);
+        });
+      } catch (error) {
+        previous.forEach((item) => {
+          const row = rows.find((candidate) => candidate.id === item.id);
+          if (row) row[field] = item.value;
+        });
+      }
+    },
+
     async fillDown(field) {
+      const cellRows = this.activeCellRows(field);
+      if (cellRows.length >= 2) {
+        const values = this.fillDownUtils().generateFillRange(String(cellRows[0][field] ?? ""), cellRows.length - 1, "copy");
+        await this.batchUpdateField(cellRows.slice(1), field, (_, index) => values[index]);
+        return;
+      }
       const rows = this.sortedSelectedRows();
       if (rows.length < 2) return;
       const value = rows[0][field] ?? "";
-      await Promise.all(rows.slice(1).map((row) => {
-        row[field] = value;
-        return this.api("PUT", `/api/gvl/signals/${row.id}`, { [field]: value });
-      }));
+      await this.batchUpdateField(rows.slice(1), field, () => value);
     },
 
     async incrementDown(field) {
+      const cellRows = this.activeCellRows(field);
+      if (cellRows.length >= 2) {
+        const values = this.fillDownUtils().generateFillRange(String(cellRows[0][field] ?? ""), cellRows.length - 1, "increment");
+        await this.batchUpdateField(cellRows.slice(1), field, (_, index) => values[index]);
+        return;
+      }
       const rows = this.sortedSelectedRows();
       if (rows.length < 2) return;
-      const first = String(rows[0][field] ?? "");
-      const match = first.match(/^(.*?)(\d+)$/);
-      if (!match) {
+      const values = this.fillDownUtils().generateFillRange(String(rows[0][field] ?? ""), rows.length - 1, "increment");
+      if (values.every((value) => value === String(rows[0][field] ?? ""))) {
         await this.fillDown(field);
         return;
       }
-      const prefix = match[1];
-      const start = Number(match[2]);
-      const width = match[2].length;
-      await Promise.all(rows.map((row, index) => {
-        const value = `${prefix}${String(start + index).padStart(width, "0")}`;
-        row[field] = value;
-        return this.api("PUT", `/api/gvl/signals/${row.id}`, { [field]: value });
-      }));
+      await this.batchUpdateField(rows.slice(1), field, (_, index) => values[index]);
+    },
+
+    async toggleAddressLock(row) {
+      const oldValue = Boolean(row.address_locked);
+      row.address_locked = !oldValue;
+      try {
+        const updated = await this.api("PATCH", `/api/gvl/signals/${row.id}/lock-address`, {
+          address_locked: row.address_locked,
+        });
+        this.applySignalUpdate(row, updated);
+      } catch (error) {
+        row.address_locked = oldValue;
+      }
+    },
+
+    signalAssignment(row) {
+      return this.hardwareAssignments.find((assignment) => assignment.signal_id === row.id) || null;
+    },
+
+    signalCanUseCard(row, card) {
+      if (row.signal_type !== card.signal_type) return false;
+      if (!row.analog_signal_type || !card.analog_signal_type) return true;
+      return String(row.analog_signal_type).toLowerCase() === String(card.analog_signal_type).toLowerCase();
+    },
+
+    availableChannelsForSignal(row) {
+      return this.hardwareCards
+        .filter((card) => this.signalCanUseCard(row, card))
+        .flatMap((card) => Array.from({ length: Number(card.channel_count) }, (_, channelIndex) => {
+          const assignment = this.assignmentFor(card, channelIndex);
+          if (assignment && assignment.signal_id !== row.id) return null;
+          return {
+            id: `${card.id}:${channelIndex}`,
+            card_id: card.id,
+            channel_index: channelIndex,
+            label: `${card.io_name || card.card_type} / Ch ${channelIndex}`,
+          };
+        }).filter(Boolean));
+    },
+
+    openLinkPicker(row) {
+      this.linkSignalId = row.id;
+      this.linkOptions = this.availableChannelsForSignal(row);
+    },
+
+    closeLinkPicker() {
+      this.linkSignalId = null;
+      this.linkOptions = [];
+    },
+
+    async attachSignalToChannel(row, option) {
+      await this.api("POST", `/api/hardware/cards/${option.card_id}/assignments`, {
+        channel_index: option.channel_index,
+        signal_id: row.id,
+      });
+      await this.refreshProjectSignals();
+      await this.loadProjectHardwareContext();
+      this.closeLinkPicker();
     },
 
     plcOptions() {
@@ -179,6 +675,7 @@ function gvlEditor() {
         await this.api("PUT", `/api/gvl/signals/${row.id}`, { gvl_block_id: row.gvl_block_id });
         if (this.currentGVL) {
           this.signals = this.signals.filter((signal) => signal.id !== row.id);
+          this.currentPage = this.clampedPage();
         }
       } catch (error) {
         row.gvl_block_id = old;
@@ -213,11 +710,12 @@ function gvlEditor() {
         row.normal_state = "";
       }
       try {
-        await this.api("PUT", `/api/gvl/signals/${row.id}`, {
+        const updated = await this.api("PUT", `/api/gvl/signals/${row.id}`, {
           signal_type: row.signal_type,
           plc_data_type: row.plc_data_type,
           normal_state: row.normal_state,
         });
+        this.applySignalUpdate(row, updated);
       } catch (error) {
         row.signal_type = oldType;
         row.plc_data_type = oldDataType;
@@ -234,32 +732,49 @@ function gvlEditor() {
         sort_order: this.signals.length,
       });
       this.signals.push(signal);
+      this.currentPage = this.pageCount();
       this.startEdit(signal, "name");
     },
 
     async removeSignal(row) {
-      if (!confirm(`Delete signal "${row.name}"?`)) return;
-      const oldSignals = [...this.signals];
-      this.signals = this.signals.filter((signal) => signal.id !== row.id);
-      try {
-        await this.api("DELETE", `/api/gvl/signals/${row.id}`);
-        this.selectedSignalIds = this.selectedSignalIds.filter((id) => id !== row.id);
-        await this.loadProjectHardwareContext();
-      } catch (error) {
-        this.signals = oldSignals;
-      }
+      this.openConfirmModal({
+        title: "Delete signal",
+        message: `Delete signal "${row.name}"?`,
+        confirmLabel: "Delete",
+        danger: true,
+        onConfirm: async () => {
+          const oldSignals = [...this.signals];
+          this.signals = this.signals.filter((signal) => signal.id !== row.id);
+          try {
+            await this.api("DELETE", `/api/gvl/signals/${row.id}`);
+            this.selectedSignalIds = this.selectedSignalIds.filter((id) => id !== row.id);
+            await this.loadProjectHardwareContext();
+            this.currentPage = this.clampedPage();
+          } catch (error) {
+            this.signals = oldSignals;
+          }
+        },
+      });
     },
 
     async deleteSelected() {
       if (this.selectedSignalIds.length === 0) return;
       if (this.edit) return;
       const count = this.selectedSignalIds.length;
-      if (!confirm(`Delete ${count} signal${count !== 1 ? "s" : ""}?`)) return;
-      const ids = [...this.selectedSignalIds];
-      this.signals = this.signals.filter((s) => !ids.includes(s.id));
-      this.selectedSignalIds = [];
-      await Promise.all(ids.map((id) => this.api("DELETE", `/api/gvl/signals/${id}`)));
-      await this.loadProjectHardwareContext();
+      this.openConfirmModal({
+        title: "Delete selected signals",
+        message: `Delete ${count} signal${count !== 1 ? "s" : ""}?`,
+        confirmLabel: "Delete",
+        danger: true,
+        onConfirm: async () => {
+          const ids = [...this.selectedSignalIds];
+          this.signals = this.signals.filter((s) => !ids.includes(s.id));
+          this.selectedSignalIds = [];
+          await Promise.all(ids.map((id) => this.api("DELETE", `/api/gvl/signals/${id}`)));
+          await this.loadProjectHardwareContext();
+          this.currentPage = this.clampedPage();
+        },
+      });
     },
 
     async duplicateSelected() {
@@ -287,6 +802,7 @@ function gvlEditor() {
       }
       this.signals = [...this.signals, ...created];
       this.selectedSignalIds = created.map((s) => s.id);
+      this.currentPage = this.pageCount();
     },
 
     handleKeyDown(event) {
@@ -296,35 +812,47 @@ function gvlEditor() {
         event.preventDefault();
         this.deleteSelected();
       }
-      if ((event.ctrlKey || event.metaKey) && event.key === "d" && this.selectedSignalIds.length > 0) {
+      if ((event.ctrlKey || event.metaKey) && event.key === "d" && (this.selectedSignalIds.length > 0 || (this.selectedCell && this.activeCellRows(this.selectedCell.field).length > 1))) {
         event.preventDefault();
-        this.duplicateSelected();
+        if (event.shiftKey) {
+          this.duplicateSelected();
+          return;
+        }
+        this.fillDown(this.selectedCell ? this.selectedCell.field : this.fillField);
       }
     },
 
-    dragStart(index) {
-      this.dragIndex = index;
+    dragStart(signalId) {
+      if (!this.canReorderSignals()) return;
+      this.dragSignalId = signalId;
     },
 
-    async dropRow(index) {
-      if (this.dragIndex === null || this.dragIndex === index) {
-        this.dragIndex = null;
+    async dropRow(targetSignalId) {
+      if (!this.canReorderSignals() || this.dragSignalId === null || this.dragSignalId === targetSignalId) {
+        this.dragSignalId = null;
         return;
       }
       const oldSignals = [...this.signals];
-      const [moved] = this.signals.splice(this.dragIndex, 1);
-      this.signals.splice(index, 0, moved);
-      this.dragIndex = null;
+      const fromIndex = this.signals.findIndex((signal) => signal.id === this.dragSignalId);
+      const toIndex = this.signals.findIndex((signal) => signal.id === targetSignalId);
+      if (fromIndex === -1 || toIndex === -1) {
+        this.dragSignalId = null;
+        return;
+      }
+      const [moved] = this.signals.splice(fromIndex, 1);
+      this.signals.splice(toIndex, 0, moved);
+      this.dragSignalId = null;
       await this.persistSortOrder(oldSignals);
     },
 
     async persistSortOrder(oldSignals) {
-      const updates = this.signals.map((signal, index) => {
-        signal.sort_order = index;
-        return this.api("PUT", `/api/gvl/signals/${signal.id}`, { sort_order: index });
-      });
       try {
-        await Promise.all(updates);
+        await this.api("POST", `/api/gvl/${this.currentGVL.id}/signals/reorder`, {
+          order: this.signals.map((signal, index) => {
+            signal.sort_order = index;
+            return signal.id;
+          }),
+        });
       } catch (error) {
         this.signals = oldSignals;
       }
@@ -346,25 +874,41 @@ function gvlEditor() {
       this.closePaste();
     },
 
+    async importParsedAddresses() {
+      if (!this.currentGVL || !this.stText.trim()) return;
+      const result = await this.api("POST", `/api/gvl/gvl/${this.currentGVL.id}/signals/import-st-addresses`, {
+        text: this.stText,
+      });
+      await this.loadGVL(this.currentGVL.id);
+      this.showToast(`Updated ${result.matched} address${result.matched !== 1 ? "es" : ""}`, "success");
+      this.closePaste();
+    },
+
     async importCSV(file) {
       if (!this.currentGVL || !file) return;
       const formData = new FormData();
       formData.append("file", file);
+      const loadingKey = `signal-import:${this.currentGVL.id}`;
+      this.startLoading(loadingKey, { blocking: true });
       this.saveStatus = "Saving";
-      const response = await fetch(`/api/gvl/gvl/${this.currentGVL.id}/signals/import-csv`, {
-        method: "POST",
-        body: formData,
-      });
-      if (!response.ok) {
-        const data = await response.json().catch(() => ({}));
-        this.saveStatus = "Error";
-        this.showToast((data.detail || "Import failed"), "error");
-        return;
+      try {
+        const response = await fetch(`/api/gvl/gvl/${this.currentGVL.id}/signals/import-csv`, {
+          method: "POST",
+          body: formData,
+        });
+        if (!response.ok) {
+          const data = await response.json().catch(() => ({}));
+          this.saveStatus = "Error";
+          this.showBanner((data.detail || "Import failed"), "error");
+          return;
+        }
+        const imported = await response.json();
+        this.signals = [...this.signals, ...imported];
+        this.saveStatus = "Saved";
+        this.showToast(`Imported ${imported.length} signal${imported.length !== 1 ? "s" : ""}`, "success");
+      } finally {
+        this.endLoading(loadingKey);
       }
-      const imported = await response.json();
-      this.signals = [...this.signals, ...imported];
-      this.saveStatus = "Saved";
-      this.showToast(`Imported ${imported.length} signal${imported.length !== 1 ? "s" : ""}`, "success");
     },
 
     async exportCODESYS() {
@@ -423,13 +967,17 @@ function gvlEditor() {
 
     async openModbus() {
       if (!this.currentGVL) return;
-      this.modbusRows = await this.api("GET", `/api/modbus/${this.currentGVL.id}`);
+      this.modbusRows = await this.api("GET", `/api/modbus/${this.currentGVL.id}`, undefined, { loadingKey: `modbus:open:${this.currentGVL.id}` });
       this.showModbusPanel = true;
     },
 
     async autoAssignModbus() {
       if (!this.currentGVL) return;
-      this.modbusRows = await this.api("POST", `/api/modbus/${this.currentGVL.id}/auto`);
+      this.modbusRows = await this.api("POST", `/api/modbus/${this.currentGVL.id}/auto`, undefined, {
+        loadingKey: `modbus:auto:${this.currentGVL.id}`,
+        blocking: true,
+        successMessage: "Modbus addresses assigned",
+      });
     },
 
     signalName(signalId) {

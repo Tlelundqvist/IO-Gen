@@ -1,16 +1,17 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>PLC Tool</title>
-  <script src="/vendor/tailwindcss.js" defer></script>
-  <script src="/components/sidebar.js?v=10" defer></script>
-  <script src="/components/topbar.js?v=10" defer></script>
-  <script src="/components/gvl_editor.js?v=10" defer></script>
-  <script src="/components/hardware.js?v=10" defer></script>
-  <script src="/components/module_library.js?v=10" defer></script>
-  <script src="/app.js?v=10" defer></script>
+  <link rel="stylesheet" href="/vendor/tailwind.css?v=16">
+  <script src="/components/sidebar.js?v=16" defer></script>
+  <script src="/components/topbar.js?v=16" defer></script>
+  <script src="/utils/fill_down.js?v=16" defer></script>
+  <script src="/components/gvl_editor.js?v=16" defer></script>
+  <script src="/components/hardware.js?v=16" defer></script>
+  <script src="/components/module_library.js?v=16" defer></script>
+  <script src="/app.js?v=16" defer></script>
   <script src="/vendor/alpine.min.js" defer></script>
   <script>
     (function () {
@@ -64,6 +65,12 @@
     .module-do { border-top: 5px solid #71717a; }
     .module-ai { border-top: 5px solid #0f766e; }
     .module-ao { border-top: 5px solid #b45309; }
+    .io-module[draggable="true"] { cursor: grab; }
+    .io-module[draggable="true"]:active { cursor: grabbing; }
+    .io-module-drop-target { outline: 2px solid #0284c7; outline-offset: -4px; background: #e0f2fe !important; }
+    .spinner { display: inline-block; width: 14px; height: 14px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 9999px; animation: spin .8s linear infinite; }
+    .cell-fill-handle { position: absolute; width: 10px; height: 10px; border-radius: 2px; border: 2px solid #fff; background: #0284c7; box-shadow: 0 0 0 1px rgba(2, 132, 199, .35); }
+    @keyframes spin { to { transform: rotate(360deg); } }
     html.theme-dark .rack-strip { background: #18181b; border-color: #3f3f46; }
     html.theme-dark .rack-base { background: #27272a; border-color: #3f3f46; }
     html.theme-dark .io-module { background: #111217; border-color: #3f3f46; }
@@ -190,6 +197,14 @@
           <span class="text-xs text-zinc-500" x-text="saveStatus"></span>
           <button
             type="button"
+            x-show="currentProject"
+            x-on:click="openProjectHistory()"
+            class="rounded-md border border-zinc-200 px-3 py-1.5 text-sm text-zinc-700 hover:bg-zinc-50"
+          >
+            History
+          </button>
+          <button
+            type="button"
             x-on:click="showModuleLibrary()"
             class="rounded-md border border-zinc-200 px-3 py-1.5 text-sm text-zinc-700 hover:bg-zinc-50"
           >
@@ -213,6 +228,12 @@
       </header>
 
       <section class="min-h-0 flex-1 overflow-auto bg-zinc-50">
+        <div x-show="errorBanner" class="border-b px-5 py-3" x-bind:class="errorBanner && errorBanner.severity === 'warning' ? 'border-amber-200 bg-amber-50 text-amber-900' : 'border-red-200 bg-red-50 text-red-900'">
+          <div class="flex items-center justify-between gap-3 text-sm">
+            <span x-text="errorBanner ? errorBanner.message : ''"></span>
+            <button x-show="errorBanner && errorBanner.dismissable" type="button" x-on:click="dismissBanner()" class="rounded-md border border-current/20 px-2 py-1 text-xs">Dismiss</button>
+          </div>
+        </div>
         <div x-show="view === 'empty'" class="flex h-full items-center justify-center p-8">
           <div class="max-w-md text-center">
             <h1 class="text-lg font-semibold">Select a GVL block</h1>
@@ -220,10 +241,22 @@
           </div>
         </div>
 
-        <div x-show="view === 'signals'" x-data="gvlEditor()" x-on:keydown.window="handleKeyDown($event)" class="relative min-h-full p-5">
+        <div x-show="view === 'signals'" x-data="gvlEditor()" x-init="initResponsiveTable()" x-on:keydown.window="handleKeyDown($event)" class="relative min-h-full p-5">
           <div class="mb-4 flex items-center justify-between">
             <div>
-              <h1 class="text-lg font-semibold" x-text="currentGVL ? currentGVL.name : 'All signals'"></h1>
+              <div class="flex items-center gap-2">
+                <h1 x-show="!renamingGVL" class="text-lg font-semibold" x-text="currentGVL ? currentGVL.name : 'All signals'"></h1>
+                <div x-show="renamingGVL" class="flex items-center gap-2">
+                  <input x-model="gvlNameDraft" x-on:keydown.enter.prevent="saveGVLName()" x-on:keydown.escape.prevent="cancelRenameGVL()" class="rounded-md border border-zinc-300 px-2 py-1 text-sm">
+                  <button type="button" x-on:click="saveGVLName()" class="rounded-md border border-zinc-200 px-2 py-1 text-xs">Save</button>
+                  <button type="button" x-on:click="cancelRenameGVL()" class="rounded-md border border-zinc-200 px-2 py-1 text-xs">Cancel</button>
+                </div>
+                <div x-show="currentGVL" class="flex items-center gap-1">
+                  <button type="button" x-on:click="startRenameGVL()" class="rounded-md border border-zinc-200 px-2 py-1 text-xs text-zinc-600 hover:bg-zinc-50" aria-label="Rename GVL">Edit</button>
+                  <button type="button" x-on:click="openDeleteGVLModal()" class="rounded-md border border-red-200 px-2 py-1 text-xs text-red-700 hover:bg-red-50" aria-label="Delete GVL">Delete</button>
+                </div>
+              </div>
+              <p x-show="gvlNameError" class="mt-1 text-xs text-red-600" x-text="gvlNameError"></p>
               <p class="text-sm text-zinc-500" x-text="signals.length + ' signals'"></p>
             </div>
             <div class="flex flex-wrap justify-end gap-2">
@@ -250,8 +283,8 @@
           </div>
           <div class="mb-3 flex flex-wrap items-center gap-2 text-sm">
             <span class="text-zinc-500" x-text="selectedSignalIds.length + ' selected'"></span>
-            <input type="search" x-model="signalFilter" placeholder="Filter signals..." class="rounded-md border border-zinc-200 px-3 py-1.5 text-sm w-48 focus:outline-none focus:ring-1 focus:ring-zinc-400">
-            <select x-model="fillField" class="rounded-md border border-zinc-300 bg-white px-2 py-1">
+            <input type="search" x-model="signalFilter" x-on:input="currentPage = 1" placeholder="Filter signals..." class="rounded-md border border-zinc-200 px-3 py-1.5 text-sm w-48 focus:outline-none focus:ring-1 focus:ring-zinc-400">
+            <select x-model="fillField" data-testid="fill-field-select" class="rounded-md border border-zinc-300 bg-white px-2 py-1">
               <option value="system">System</option>
               <option value="component_identifier">Component</option>
               <option value="name">Signal name</option>
@@ -263,90 +296,120 @@
               <option value="alarm_signal_identifier">Alarm/Signal ID</option>
               <option value="engineering_unit">Unit</option>
             </select>
-            <button type="button" x-on:click="fillDown(fillField)" class="rounded-md border border-zinc-200 bg-white px-2 py-1">Fill down</button>
+            <button type="button" x-on:click="fillDown(fillField)" data-testid="fill-down-button" class="rounded-md border border-zinc-200 bg-white px-2 py-1">Fill down</button>
             <button type="button" x-on:click="incrementDown(fillField)" class="rounded-md border border-zinc-200 bg-white px-2 py-1">Fill +1</button>
+            <button type="button" x-show="compactTable" x-on:click="showMoreColumns = !showMoreColumns" class="rounded-md border border-zinc-200 bg-white px-2 py-1" x-text="showMoreColumns ? 'Compact columns' : 'More columns'"></button>
+            <span x-show="pageCount() > 1" class="text-zinc-500" x-text="`Showing ${pageStartIndex()}-${pageEndIndex()} of ${totalFilteredSignals()}`"></span>
+          </div>
+          <div x-show="!canReorderSignals() && totalFilteredSignals() > 0" class="mb-3 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">
+            Drag reorder available only when filter is empty and all signals fit on one page.
           </div>
 
-          <div class="overflow-hidden rounded-md border border-zinc-200 bg-white">
-            <table class="w-full min-w-[980px] border-collapse text-sm">
+          <div class="overflow-x-auto rounded-md border border-zinc-200 bg-white">
+            <table class="w-full min-w-[760px] border-collapse text-sm lg:min-w-[980px]">
               <thead class="border-b border-zinc-200 bg-zinc-50 text-left text-xs font-medium text-zinc-500">
                 <tr>
                   <th class="w-10 px-3 py-2"></th>
-                  <th class="px-3 py-2">System</th>
-                  <th class="px-3 py-2">Component</th>
+                  <th class="px-3 py-2" x-show="showColumn('system')">System</th>
+                  <th class="px-3 py-2" x-show="showColumn('component_identifier')">Component</th>
                   <th class="px-3 py-2">Signal name</th>
                   <th class="w-28 px-3 py-2">Type</th>
                   <th class="w-32 px-3 py-2">DataType</th>
-                  <th class="px-3 py-2">PLC</th>
-                  <th class="px-3 py-2">PLC location</th>
-                  <th class="px-3 py-2">IO card</th>
-                  <th class="w-24 px-3 py-2">Channel</th>
-                  <th class="px-3 py-2">Card type</th>
-                  <th class="px-3 py-2">Alarm/Signal ID</th>
+                  <th class="px-3 py-2" x-show="showColumn('plc_identifier')">PLC</th>
+                  <th class="px-3 py-2" x-show="showColumn('plc_location')">PLC location</th>
+                  <th class="px-3 py-2" x-show="showColumn('io_card_identifier')">IO card</th>
+                  <th class="w-24 px-3 py-2" x-show="showColumn('channel_on_card')">Channel</th>
+                  <th class="px-3 py-2" x-show="showColumn('card_type')">Card type</th>
+                  <th class="px-3 py-2" x-show="showColumn('alarm_signal_identifier')">Alarm/Signal ID</th>
                   <th class="px-3 py-2">Address</th>
-                  <th class="w-24 px-3 py-2">NC/NO</th>
-                  <th class="w-24 px-3 py-2">Unit</th>
-                  <th class="px-3 py-2">GVL</th>
-                  <th class="w-20 px-3 py-2">Include</th>
+                  <th class="w-24 px-3 py-2" x-show="showColumn('normal_state')">NC/NO</th>
+                  <th class="w-24 px-3 py-2" x-show="showColumn('engineering_unit')">Unit</th>
+                  <th class="px-3 py-2" x-show="showColumn('gvl_block_id')">GVL</th>
+                  <th class="w-20 px-3 py-2" x-show="showColumn('include_in_output')">Include</th>
                   <th class="w-20 px-3 py-2"></th>
                 </tr>
               </thead>
               <tbody class="divide-y divide-zinc-100">
-                <template x-for="(signal, rowIndex) in filteredSignals()" x-bind:key="signal.id">
-                  <tr class="hover:bg-zinc-50" x-bind:class="isSelected(signal) ? 'row-selected' : ''" draggable="true" x-on:dragstart="dragStart(rowIndex)" x-on:dragover.prevent x-on:drop="dropRow(rowIndex)">
+                <template x-for="(signal, rowIndex) in paginatedSignals()" x-bind:key="signal.id">
+                  <tr class="hover:bg-zinc-50" x-bind:class="isSelected(signal) ? 'row-selected' : ''" x-bind:draggable="canReorderSignals()" x-on:dragstart="dragStart(signal.id)" x-on:dragover.prevent x-on:drop="dropRow(signal.id)">
                     <td class="px-3 py-2 text-zinc-400">
                       <div class="flex items-center gap-2">
                         <span class="cursor-grab">::</span>
-                        <input type="checkbox" x-bind:checked="isSelected(signal)" x-on:change="toggleSelected(signal)" class="h-4 w-4 rounded border-zinc-300">
+                          <input type="checkbox" x-bind:checked="isSelected(signal)" x-on:change="toggleSelected(signal)" x-bind:data-testid="`select-signal-${signal.id}`" class="h-4 w-4 rounded border-zinc-300">
                       </div>
                     </td>
-                    <td class="px-3 py-2">
-                      <div class="flex items-center gap-2">
+                    <td class="px-3 py-2" x-show="showColumn('system')">
+                      <div class="flex items-center gap-2 rounded-md" x-bind:class="cellAccentClasses(signal, 'system')">
                         <span x-show="hasErrors(signal)" class="h-2 w-2 rounded-full bg-red-600" x-bind:title="errorText(signal)"></span>
-                        <button x-show="!edit || edit.id !== signal.id || edit.field !== 'system'" type="button" x-on:click="startEdit(signal, 'system')" class="min-h-8 w-full rounded-md px-2 py-1 text-left hover:bg-zinc-100" x-text="signal.system || '-'"></button>
-                        <input x-show="edit && edit.id === signal.id && edit.field === 'system'" x-model="draft" x-bind:data-edit="cellKey(signal, 'system')" x-on:blur="commitEdit(signal, 'system')" x-on:keydown.enter.prevent="commitEdit(signal, 'system')" x-on:keydown.escape.prevent="cancelEdit(signal, 'system')" class="w-full rounded-md border border-zinc-300 px-2 py-1">
+                        <button x-show="!edit || edit.id !== signal.id || edit.field !== 'system'" type="button" x-on:click="startEdit(signal, 'system', $event)" x-bind:data-fill-cell="cellKey(signal, 'system')" data-fill-field="system" x-bind:data-fill-row-id="signal.id" class="min-h-8 w-full rounded-md px-2 py-1 text-left hover:bg-zinc-100" x-text="signal.system || '-'"></button>
+                        <input x-show="edit && edit.id === signal.id && edit.field === 'system'" x-model="draft" x-bind:data-edit="cellKey(signal, 'system')" x-bind:data-fill-cell="cellKey(signal, 'system')" data-fill-field="system" x-bind:data-fill-row-id="signal.id" x-on:focus="activateCell(signal, 'system', $event)" x-on:blur="commitEdit(signal, 'system')" x-on:keydown.escape.prevent="cancelEdit(signal, 'system')" x-on:keydown="handleEditKeyDown($event, rowIndex, signal, 'system')" class="w-full rounded-md border border-zinc-300 px-2 py-1">
                       </div>
                     </td>
-                    <td class="px-3 py-2"><button x-show="!edit || edit.id !== signal.id || edit.field !== 'component_identifier'" type="button" x-on:click="startEdit(signal, 'component_identifier')" class="min-h-8 w-full rounded-md px-2 py-1 text-left hover:bg-zinc-100" x-text="signal.component_identifier || signal.grouping_reference || '-'"></button><input x-show="edit && edit.id === signal.id && edit.field === 'component_identifier'" x-model="draft" x-bind:data-edit="cellKey(signal, 'component_identifier')" x-on:blur="commitEdit(signal, 'component_identifier')" x-on:keydown.enter.prevent="commitEdit(signal, 'component_identifier')" x-on:keydown.escape.prevent="cancelEdit(signal, 'component_identifier')" class="w-full rounded-md border border-zinc-300 px-2 py-1"></td>
+                    <td class="px-3 py-2" x-show="showColumn('component_identifier')"><div class="rounded-md" x-bind:class="cellAccentClasses(signal, 'component_identifier')"><button x-show="!edit || edit.id !== signal.id || edit.field !== 'component_identifier'" type="button" x-on:click="startEdit(signal, 'component_identifier', $event)" x-bind:data-fill-cell="cellKey(signal, 'component_identifier')" data-fill-field="component_identifier" x-bind:data-fill-row-id="signal.id" class="min-h-8 w-full rounded-md px-2 py-1 text-left hover:bg-zinc-100" x-text="signal.component_identifier || signal.grouping_reference || '-'"></button><input x-show="edit && edit.id === signal.id && edit.field === 'component_identifier'" x-model="draft" x-bind:data-edit="cellKey(signal, 'component_identifier')" x-bind:data-fill-cell="cellKey(signal, 'component_identifier')" data-fill-field="component_identifier" x-bind:data-fill-row-id="signal.id" x-on:focus="activateCell(signal, 'component_identifier', $event)" x-on:blur="commitEdit(signal, 'component_identifier')" x-on:keydown.escape.prevent="cancelEdit(signal, 'component_identifier')" x-on:keydown="handleEditKeyDown($event, rowIndex, signal, 'component_identifier')" class="w-full rounded-md border border-zinc-300 px-2 py-1"></div></td>
                     <td class="px-3 py-2">
-                      <div class="flex items-center gap-1">
+                      <div class="flex items-center gap-1 rounded-md" x-bind:class="cellAccentClasses(signal, 'name')">
                         <span x-show="namingWarning(signal)" class="shrink-0 text-amber-500" x-bind:title="namingWarning(signal)">&#9651;</span>
-                        <button x-show="!edit || edit.id !== signal.id || edit.field !== 'name'" type="button" x-on:click="startEdit(signal, 'name')" class="min-h-8 w-full rounded-md px-2 py-1 text-left font-medium hover:bg-zinc-100" x-text="signal.name || 'NewSignal'"></button>
-                        <input x-show="edit && edit.id === signal.id && edit.field === 'name'" x-model="draft" x-bind:data-edit="cellKey(signal, 'name')" x-on:blur="commitEdit(signal, 'name')" x-on:keydown.enter.prevent="commitEdit(signal, 'name')" x-on:keydown.escape.prevent="cancelEdit(signal, 'name')" x-on:keydown.tab.prevent="commitEdit(signal, 'name'); focusNext(rowIndex, 0)" class="w-full rounded-md border border-zinc-300 px-2 py-1">
+                        <button x-show="!edit || edit.id !== signal.id || edit.field !== 'name'" type="button" x-on:click="startEdit(signal, 'name', $event)" x-bind:data-fill-cell="cellKey(signal, 'name')" data-fill-field="name" x-bind:data-fill-row-id="signal.id" class="min-h-8 w-full rounded-md px-2 py-1 text-left font-medium hover:bg-zinc-100" x-text="signal.name || 'NewSignal'"></button>
+                        <input x-show="edit && edit.id === signal.id && edit.field === 'name'" x-model="draft" x-bind:data-edit="cellKey(signal, 'name')" x-bind:data-fill-cell="cellKey(signal, 'name')" data-fill-field="name" x-bind:data-fill-row-id="signal.id" x-on:focus="activateCell(signal, 'name', $event)" x-on:blur="commitEdit(signal, 'name')" x-on:keydown.escape.prevent="cancelEdit(signal, 'name')" x-on:keydown="handleEditKeyDown($event, rowIndex, signal, 'name')" class="w-full rounded-md border border-zinc-300 px-2 py-1">
                       </div>
                     </td>
                     <td class="px-3 py-2">
-                      <select x-model="signal.signal_type" x-on:change="saveSignalType(signal, signal.signal_type)" x-on:keydown.tab="focusNext(rowIndex, 1)" class="w-full rounded-md border border-zinc-300 bg-white px-2 py-1">
-                        <template x-for="option in typeOptions" x-bind:key="option"><option x-bind:value="option" x-text="option"></option></template>
-                      </select>
+                      <div class="rounded-md" x-bind:class="cellAccentClasses(signal, 'signal_type')">
+                        <select x-model="signal.signal_type" x-bind:data-nav="cellKey(signal, 'signal_type')" x-bind:data-fill-cell="cellKey(signal, 'signal_type')" data-fill-field="signal_type" x-bind:data-fill-row-id="signal.id" x-on:focus="activateCell(signal, 'signal_type', $event)" x-on:click="activateCell(signal, 'signal_type', $event)" x-on:change="saveSignalType(signal, signal.signal_type)" x-on:keydown="handleSelectKeyDown($event, rowIndex, signal, 'signal_type')" class="w-full rounded-md border border-zinc-300 bg-white px-2 py-1">
+                          <template x-for="option in typeOptions" x-bind:key="option"><option x-bind:value="option" x-text="option"></option></template>
+                        </select>
+                      </div>
                     </td>
                     <td class="px-3 py-2">
-                      <select x-model="signal.plc_data_type" x-on:change="saveField(signal, 'plc_data_type', signal.plc_data_type)" x-on:keydown.tab="focusNext(rowIndex, 2)" class="w-full rounded-md border border-zinc-300 bg-white px-2 py-1">
-                        <template x-for="option in dataTypeOptionsFor(signal)" x-bind:key="option"><option x-bind:value="option" x-text="option"></option></template>
-                      </select>
+                      <div class="rounded-md" x-bind:class="cellAccentClasses(signal, 'plc_data_type')">
+                        <select x-model="signal.plc_data_type" x-bind:data-nav="cellKey(signal, 'plc_data_type')" x-bind:data-fill-cell="cellKey(signal, 'plc_data_type')" data-fill-field="plc_data_type" x-bind:data-fill-row-id="signal.id" x-on:focus="activateCell(signal, 'plc_data_type', $event)" x-on:click="activateCell(signal, 'plc_data_type', $event)" x-on:change="saveField(signal, 'plc_data_type', signal.plc_data_type)" x-on:keydown="handleSelectKeyDown($event, rowIndex, signal, 'plc_data_type')" class="w-full rounded-md border border-zinc-300 bg-white px-2 py-1">
+                          <template x-for="option in dataTypeOptionsFor(signal)" x-bind:key="option"><option x-bind:value="option" x-text="option"></option></template>
+                        </select>
+                      </div>
                     </td>
-                    <td class="px-3 py-2"><select x-model="signal.plc_identifier" x-on:change="saveField(signal, 'plc_identifier', signal.plc_identifier)" class="w-full rounded-md border border-zinc-300 bg-white px-2 py-1"><template x-for="option in plcOptions()" x-bind:key="option"><option x-bind:value="option" x-text="option"></option></template></select></td>
-                    <td class="px-3 py-2"><select x-model="signal.plc_location" x-on:change="saveField(signal, 'plc_location', signal.plc_location)" class="w-full rounded-md border border-zinc-300 bg-white px-2 py-1"><template x-for="option in plcLocationOptions()" x-bind:key="option"><option x-bind:value="option" x-text="option"></option></template></select></td>
-                    <td class="px-3 py-2"><select x-model="signal.io_card_identifier" x-on:change="saveField(signal, 'io_card_identifier', signal.io_card_identifier)" class="w-full rounded-md border border-zinc-300 bg-white px-2 py-1"><template x-for="option in ioCardOptions()" x-bind:key="option"><option x-bind:value="option" x-text="option"></option></template></select></td>
-                    <td class="px-3 py-2"><select x-model="signal.channel_on_card" x-on:change="saveField(signal, 'channel_on_card', signal.channel_on_card)" class="w-full rounded-md border border-zinc-300 bg-white px-2 py-1"><template x-for="option in channelOptionsFor(signal)" x-bind:key="option"><option x-bind:value="option" x-text="option"></option></template></select></td>
-                    <td class="px-3 py-2"><button x-show="!edit || edit.id !== signal.id || edit.field !== 'card_type'" type="button" x-on:click="startEdit(signal, 'card_type')" class="min-h-8 w-full rounded-md px-2 py-1 text-left hover:bg-zinc-100" x-text="signal.card_type || '-'"></button><input x-show="edit && edit.id === signal.id && edit.field === 'card_type'" x-model="draft" x-bind:data-edit="cellKey(signal, 'card_type')" x-on:blur="commitEdit(signal, 'card_type')" x-on:keydown.enter.prevent="commitEdit(signal, 'card_type')" x-on:keydown.escape.prevent="cancelEdit(signal, 'card_type')" class="w-full rounded-md border border-zinc-300 px-2 py-1"></td>
-                    <td class="px-3 py-2"><button x-show="!edit || edit.id !== signal.id || edit.field !== 'alarm_signal_identifier'" type="button" x-on:click="startEdit(signal, 'alarm_signal_identifier')" class="min-h-8 w-full rounded-md px-2 py-1 text-left hover:bg-zinc-100" x-text="signal.alarm_signal_identifier || '-'"></button><input x-show="edit && edit.id === signal.id && edit.field === 'alarm_signal_identifier'" x-model="draft" x-bind:data-edit="cellKey(signal, 'alarm_signal_identifier')" x-on:blur="commitEdit(signal, 'alarm_signal_identifier')" x-on:keydown.enter.prevent="commitEdit(signal, 'alarm_signal_identifier')" x-on:keydown.escape.prevent="cancelEdit(signal, 'alarm_signal_identifier')" class="w-full rounded-md border border-zinc-300 px-2 py-1"></td>
+                    <td class="px-3 py-2" x-show="showColumn('plc_identifier')"><select x-model="signal.plc_identifier" x-on:change="saveField(signal, 'plc_identifier', signal.plc_identifier)" class="w-full rounded-md border border-zinc-300 bg-white px-2 py-1"><template x-for="option in plcOptions()" x-bind:key="option"><option x-bind:value="option" x-text="option"></option></template></select></td>
+                    <td class="px-3 py-2" x-show="showColumn('plc_location')"><select x-model="signal.plc_location" x-on:change="saveField(signal, 'plc_location', signal.plc_location)" class="w-full rounded-md border border-zinc-300 bg-white px-2 py-1"><template x-for="option in plcLocationOptions()" x-bind:key="option"><option x-bind:value="option" x-text="option"></option></template></select></td>
+                    <td class="px-3 py-2" x-show="showColumn('io_card_identifier')"><select x-model="signal.io_card_identifier" x-on:change="saveField(signal, 'io_card_identifier', signal.io_card_identifier)" class="w-full rounded-md border border-zinc-300 bg-white px-2 py-1"><template x-for="option in ioCardOptions()" x-bind:key="option"><option x-bind:value="option" x-text="option"></option></template></select></td>
+                    <td class="px-3 py-2" x-show="showColumn('channel_on_card')"><select x-model="signal.channel_on_card" x-on:change="saveField(signal, 'channel_on_card', signal.channel_on_card)" class="w-full rounded-md border border-zinc-300 bg-white px-2 py-1"><template x-for="option in channelOptionsFor(signal)" x-bind:key="option"><option x-bind:value="option" x-text="option"></option></template></select></td>
+                    <td class="px-3 py-2" x-show="showColumn('card_type')"><button x-show="!edit || edit.id !== signal.id || edit.field !== 'card_type'" type="button" x-on:click="startEdit(signal, 'card_type')" class="min-h-8 w-full rounded-md px-2 py-1 text-left hover:bg-zinc-100" x-text="signal.card_type || '-'"></button><input x-show="edit && edit.id === signal.id && edit.field === 'card_type'" x-model="draft" x-bind:data-edit="cellKey(signal, 'card_type')" x-on:blur="commitEdit(signal, 'card_type')" x-on:keydown.escape.prevent="cancelEdit(signal, 'card_type')" class="w-full rounded-md border border-zinc-300 px-2 py-1"></td>
+                    <td class="px-3 py-2" x-show="showColumn('alarm_signal_identifier')"><button x-show="!edit || edit.id !== signal.id || edit.field !== 'alarm_signal_identifier'" type="button" x-on:click="startEdit(signal, 'alarm_signal_identifier')" class="min-h-8 w-full rounded-md px-2 py-1 text-left hover:bg-zinc-100" x-text="signal.alarm_signal_identifier || '-'"></button><input x-show="edit && edit.id === signal.id && edit.field === 'alarm_signal_identifier'" x-model="draft" x-bind:data-edit="cellKey(signal, 'alarm_signal_identifier')" x-on:blur="commitEdit(signal, 'alarm_signal_identifier')" x-on:keydown.escape.prevent="cancelEdit(signal, 'alarm_signal_identifier')" class="w-full rounded-md border border-zinc-300 px-2 py-1"></td>
                     <td class="px-3 py-2">
-                      <button x-show="!edit || edit.id !== signal.id || edit.field !== 'address'" type="button" x-on:click="startEdit(signal, 'address')" class="min-h-8 w-full rounded-md px-2 py-1 text-left font-mono text-xs hover:bg-zinc-100" x-text="signal.address || '-'"></button>
-                      <input x-show="edit && edit.id === signal.id && edit.field === 'address'" x-model="draft" x-bind:data-edit="cellKey(signal, 'address')" x-on:blur="commitEdit(signal, 'address')" x-on:keydown.enter.prevent="commitEdit(signal, 'address')" x-on:keydown.escape.prevent="cancelEdit(signal, 'address')" x-on:keydown.tab.prevent="commitEdit(signal, 'address'); focusNext(rowIndex, 3)" class="w-full rounded-md border border-zinc-300 px-2 py-1 font-mono text-xs">
+                      <div class="flex items-center gap-1 rounded-md" x-bind:class="cellAccentClasses(signal, 'address')">
+                        <button
+                          type="button"
+                          x-on:click="toggleAddressLock(signal)"
+                          class="rounded-md border border-zinc-200 px-2 py-1 text-[10px] font-medium"
+                          x-bind:class="signal.address_locked ? 'bg-zinc-900 text-white border-zinc-900' : 'bg-white text-zinc-500'"
+                          x-bind:title="signal.address_locked ? 'Manual address locked' : 'Auto-derived address'"
+                          x-text="signal.address_locked ? 'LOCK' : 'AUTO'"
+                        ></button>
+                        <button
+                          x-show="!signalAssignment(signal)"
+                          type="button"
+                          x-on:click="openLinkPicker(signal)"
+                          class="rounded-md border border-zinc-200 px-2 py-1 text-[10px] font-medium text-zinc-600"
+                          title="Link signal to hardware channel"
+                        >LINK</button>
+                        <button x-show="!edit || edit.id !== signal.id || edit.field !== 'address'" type="button" x-on:click="startEdit(signal, 'address', $event)" x-bind:data-fill-cell="cellKey(signal, 'address')" data-fill-field="address" x-bind:data-fill-row-id="signal.id" class="min-h-8 w-full rounded-md px-2 py-1 text-left font-mono text-xs hover:bg-zinc-100" x-text="signal.address || '-'"></button>
+                        <input x-show="edit && edit.id === signal.id && edit.field === 'address'" x-model="draft" x-bind:data-edit="cellKey(signal, 'address')" x-bind:data-fill-cell="cellKey(signal, 'address')" data-fill-field="address" x-bind:data-fill-row-id="signal.id" x-on:focus="activateCell(signal, 'address', $event)" x-on:blur="commitEdit(signal, 'address')" x-on:keydown.escape.prevent="cancelEdit(signal, 'address')" x-on:keydown="handleEditKeyDown($event, rowIndex, signal, 'address')" class="w-full rounded-md border border-zinc-300 px-2 py-1 font-mono text-xs">
+                      </div>
                     </td>
-                    <td class="px-3 py-2">
-                      <select x-show="signal.signal_type === 'DI' || signal.signal_type === 'DO'" x-model="signal.normal_state" x-on:change="saveField(signal, 'normal_state', signal.normal_state)" x-on:keydown.tab="focusNext(rowIndex, 4)" class="w-full rounded-md border border-zinc-300 bg-white px-2 py-1">
-                        <template x-for="option in stateOptions" x-bind:key="option"><option x-bind:value="option" x-text="option || '-'"></option></template>
-                      </select>
-                      <span x-show="signal.signal_type !== 'DI' && signal.signal_type !== 'DO'" class="text-zinc-500">-</span>
+                    <td class="px-3 py-2" x-show="showColumn('normal_state')">
+                      <div class="rounded-md" x-bind:class="cellAccentClasses(signal, 'normal_state')">
+                        <select x-show="signal.signal_type === 'DI' || signal.signal_type === 'DO'" x-model="signal.normal_state" x-bind:data-nav="cellKey(signal, 'normal_state')" x-bind:data-fill-cell="cellKey(signal, 'normal_state')" data-fill-field="normal_state" x-bind:data-fill-row-id="signal.id" x-on:focus="activateCell(signal, 'normal_state', $event)" x-on:click="activateCell(signal, 'normal_state', $event)" x-on:change="saveField(signal, 'normal_state', signal.normal_state)" x-on:keydown="handleSelectKeyDown($event, rowIndex, signal, 'normal_state')" class="w-full rounded-md border border-zinc-300 bg-white px-2 py-1">
+                          <template x-for="option in stateOptions" x-bind:key="option"><option x-bind:value="option" x-text="option || '-'"></option></template>
+                        </select>
+                        <span x-show="signal.signal_type !== 'DI' && signal.signal_type !== 'DO'" x-bind:data-fill-cell="cellKey(signal, 'normal_state')" data-fill-field="normal_state" x-bind:data-fill-row-id="signal.id" x-on:click="activateCell(signal, 'normal_state', $event)" class="block min-h-8 rounded-md px-2 py-1 text-zinc-500">-</span>
+                      </div>
                     </td>
-                    <td class="px-3 py-2">
-                      <button x-show="!edit || edit.id !== signal.id || edit.field !== 'engineering_unit'" type="button" x-on:click="startEdit(signal, 'engineering_unit')" class="min-h-8 w-full rounded-md px-2 py-1 text-left hover:bg-zinc-100" x-text="signal.engineering_unit || '-'"></button>
-                      <input x-show="edit && edit.id === signal.id && edit.field === 'engineering_unit'" x-model="draft" x-bind:data-edit="cellKey(signal, 'engineering_unit')" x-on:blur="commitEdit(signal, 'engineering_unit')" x-on:keydown.enter.prevent="commitEdit(signal, 'engineering_unit')" x-on:keydown.escape.prevent="cancelEdit(signal, 'engineering_unit')" x-on:keydown.tab.prevent="commitEdit(signal, 'engineering_unit'); focusNext(rowIndex, 5)" class="w-full rounded-md border border-zinc-300 px-2 py-1">
+                    <td class="px-3 py-2" x-show="showColumn('engineering_unit')">
+                      <div class="rounded-md" x-bind:class="cellAccentClasses(signal, 'engineering_unit')">
+                        <button x-show="!edit || edit.id !== signal.id || edit.field !== 'engineering_unit'" type="button" x-on:click="startEdit(signal, 'engineering_unit', $event)" x-bind:data-fill-cell="cellKey(signal, 'engineering_unit')" data-fill-field="engineering_unit" x-bind:data-fill-row-id="signal.id" class="min-h-8 w-full rounded-md px-2 py-1 text-left hover:bg-zinc-100" x-text="signal.engineering_unit || '-'"></button>
+                        <input x-show="edit && edit.id === signal.id && edit.field === 'engineering_unit'" x-model="draft" x-bind:data-edit="cellKey(signal, 'engineering_unit')" x-bind:data-fill-cell="cellKey(signal, 'engineering_unit')" data-fill-field="engineering_unit" x-bind:data-fill-row-id="signal.id" x-on:focus="activateCell(signal, 'engineering_unit', $event)" x-on:blur="commitEdit(signal, 'engineering_unit')" x-on:keydown.escape.prevent="cancelEdit(signal, 'engineering_unit')" x-on:keydown="handleEditKeyDown($event, rowIndex, signal, 'engineering_unit')" class="w-full rounded-md border border-zinc-300 px-2 py-1">
+                      </div>
                     </td>
-                    <td class="px-3 py-2"><select x-model="signal.gvl_block_id" x-on:change="moveSignalToGVL(signal, signal.gvl_block_id)" class="w-full rounded-md border border-zinc-300 bg-white px-2 py-1"><template x-for="block in projectGvlBlocks()" x-bind:key="block.id"><option x-bind:value="block.id" x-text="block.name"></option></template></select></td>
-                    <td class="px-3 py-2 text-center">
+                    <td class="px-3 py-2" x-show="showColumn('gvl_block_id')"><select x-model="signal.gvl_block_id" x-on:change="moveSignalToGVL(signal, signal.gvl_block_id)" class="w-full rounded-md border border-zinc-300 bg-white px-2 py-1"><template x-for="block in projectGvlBlocks()" x-bind:key="block.id"><option x-bind:value="block.id" x-text="block.name"></option></template></select></td>
+                    <td class="px-3 py-2 text-center" x-show="showColumn('include_in_output')">
                       <input type="checkbox" x-model="signal.include_in_output" x-on:change="saveField(signal, 'include_in_output', signal.include_in_output)" class="h-4 w-4 rounded border-zinc-300">
                     </td>
                     <td class="px-3 py-2 text-right">
@@ -357,20 +420,67 @@
               </tbody>
             </table>
 
-            <template x-if="signals.length === 0">
+            <template x-if="totalFilteredSignals() === 0">
               <div class="px-4 py-10 text-center text-sm text-zinc-500">No signals in this GVL block.</div>
             </template>
+          </div>
+          <div x-show="pageCount() > 1" class="mt-3 flex flex-wrap items-center justify-between gap-2 text-sm">
+            <div class="text-zinc-500" x-text="`Page ${clampedPage()} of ${pageCount()}`"></div>
+            <div class="flex items-center gap-2">
+              <button type="button" x-bind:disabled="clampedPage() <= 1" x-on:click="goToPage(clampedPage() - 1)" class="rounded-md border border-zinc-200 bg-white px-3 py-1.5 disabled:opacity-50">Previous</button>
+              <button type="button" x-bind:disabled="clampedPage() >= pageCount()" x-on:click="goToPage(clampedPage() + 1)" class="rounded-md border border-zinc-200 bg-white px-3 py-1.5 disabled:opacity-50">Next</button>
+            </div>
+          </div>
+          <div x-show="hasFillHandle()" x-bind:style="fillHandleStyle()" class="pointer-events-none absolute z-20">
+            <button type="button" x-on:mousedown.prevent.stop="startFillDrag($event)" class="cell-fill-handle pointer-events-auto" aria-label="Fill down handle"></button>
           </div>
 
           <div x-show="showPasteModal" class="fixed inset-0 z-30 flex items-center justify-center bg-zinc-950/30 p-6">
             <div class="w-full max-w-3xl rounded-md bg-white p-4 shadow-lg">
               <div class="mb-3 flex items-center justify-between"><h2 class="text-sm font-semibold">Paste ST code</h2><button type="button" x-on:click="closePaste()" class="text-sm text-zinc-500">Close</button></div>
               <textarea x-model="stText" class="h-48 w-full rounded-md border border-zinc-300 p-3 font-mono text-sm" placeholder="SignalName AT %IX0.0 : BOOL; // comment"></textarea>
-              <div class="mt-3 flex justify-end gap-2"><button type="button" x-on:click="parseST()" class="rounded-md border border-zinc-200 px-3 py-2 text-sm">Preview</button><button type="button" x-on:click="addParsedSignals()" class="rounded-md bg-zinc-900 px-3 py-2 text-sm text-white">Add parsed</button></div>
+              <div class="mt-3 flex justify-end gap-2"><button type="button" x-on:click="parseST()" class="rounded-md border border-zinc-200 px-3 py-2 text-sm">Preview</button><button type="button" x-on:click="importParsedAddresses()" class="rounded-md border border-zinc-200 px-3 py-2 text-sm">Update addresses</button><button type="button" x-on:click="addParsedSignals()" class="rounded-md bg-zinc-900 px-3 py-2 text-sm text-white">Add parsed</button></div>
               <div class="mt-3 max-h-56 overflow-auto rounded-md border border-zinc-200">
                 <template x-for="signal in parsedSignals" x-bind:key="signal.name">
                   <div class="grid grid-cols-4 gap-3 border-b border-zinc-100 px-3 py-2 text-sm last:border-b-0"><span x-text="signal.name"></span><span x-text="signal.signal_type"></span><span x-text="signal.plc_data_type"></span><span x-text="signal.address"></span></div>
                 </template>
+              </div>
+            </div>
+          </div>
+
+          <div x-show="showDeleteGVLModal" class="fixed inset-0 z-30 flex items-center justify-center bg-zinc-950/30 p-6">
+            <div class="w-full max-w-lg rounded-md bg-white p-4 shadow-lg">
+              <div class="mb-3 flex items-center justify-between">
+                <h2 class="text-sm font-semibold">Delete GVL</h2>
+                <button type="button" x-on:click="closeDeleteGVLModal()" class="text-sm text-zinc-500">Close</button>
+              </div>
+              <p class="text-sm text-zinc-700" x-text="gvlDeleteStats && currentGVL ? `This deletes '${currentGVL.name}' with ${gvlDeleteStats.signal_count} signals, ${gvlDeleteStats.card_count} cards, and ${gvlDeleteStats.assignment_count} channel assignments.` : ''"></p>
+              <div x-show="gvlDeleteStats && gvlDeleteStats.signal_count > 50" class="mt-3">
+                <label class="block text-xs text-zinc-500">Type GVL name to confirm
+                  <input x-model="gvlDeleteConfirmText" class="mt-1 w-full rounded-md border border-zinc-300 px-2 py-2 text-sm">
+                </label>
+              </div>
+              <div class="mt-4 flex justify-end gap-2">
+                <button type="button" x-on:click="closeDeleteGVLModal()" class="rounded-md border border-zinc-200 px-3 py-2 text-sm">Cancel</button>
+                <button type="button" x-bind:disabled="!canDeleteGVL()" x-on:click="confirmDeleteGVL()" class="rounded-md bg-red-700 px-3 py-2 text-sm text-white disabled:cursor-not-allowed disabled:opacity-50">Delete</button>
+              </div>
+            </div>
+          </div>
+
+          <div x-show="linkSignalId" class="fixed inset-0 z-30 flex items-center justify-center bg-zinc-950/30 p-6">
+            <div class="w-full max-w-xl rounded-md bg-white p-4 shadow-lg">
+              <div class="mb-3 flex items-center justify-between">
+                <h2 class="text-sm font-semibold">Link signal to channel</h2>
+                <button type="button" x-on:click="closeLinkPicker()" class="text-sm text-zinc-500">Close</button>
+              </div>
+              <div class="max-h-[60vh] overflow-auto rounded-md border border-zinc-200">
+                <template x-for="option in linkOptions" x-bind:key="option.id">
+                  <button type="button" x-on:click="attachSignalToChannel(signals.find((row) => row.id === linkSignalId), option)" class="flex w-full items-center justify-between border-b border-zinc-100 px-3 py-2 text-left text-sm hover:bg-zinc-50">
+                    <span x-text="option.label"></span>
+                    <span class="font-mono text-xs text-zinc-500" x-text="option.address || ''"></span>
+                  </button>
+                </template>
+                <div x-show="linkOptions.length === 0" class="px-3 py-6 text-center text-sm text-zinc-500">No compatible free channels.</div>
               </div>
             </div>
           </div>
@@ -393,7 +503,8 @@
             </div>
           </div>
 
-          <aside x-show="showModbusPanel" class="fixed bottom-0 right-0 top-0 z-20 w-[400px] border-l border-zinc-200 bg-white shadow-lg">
+          <div x-show="showModbusPanel" class="fixed inset-0 z-20 bg-zinc-950/30 lg:hidden" x-on:click="showModbusPanel = false"></div>
+          <aside x-show="showModbusPanel" class="fixed bottom-0 right-0 top-0 z-30 w-full max-w-full border-l border-zinc-200 bg-white shadow-lg sm:w-[400px] sm:max-w-[400px]">
             <div class="flex h-14 items-center justify-between border-b border-zinc-200 px-4"><h2 class="text-sm font-semibold">Modbus</h2><button type="button" x-on:click="showModbusPanel = false" class="text-sm text-zinc-500">Close</button></div>
             <div class="flex gap-2 border-b border-zinc-200 p-3"><button type="button" x-on:click="autoAssignModbus()" class="rounded-md bg-zinc-900 px-3 py-2 text-sm text-white">Auto-assign</button><button type="button" x-on:click="exportModbusCsv()" class="rounded-md border border-zinc-200 px-3 py-2 text-sm">Export CSV</button></div>
             <div x-show="modbusSummary().length > 0" class="flex flex-wrap gap-2 border-b border-zinc-100 px-3 py-2">
@@ -454,14 +565,20 @@
                 <div x-show="showCustomModule" class="mt-3 rounded-md border border-zinc-200 p-3">
                   <div class="mb-2 text-sm font-medium">Custom module</div>
                   <div class="grid gap-2 md:grid-cols-2">
-                    <label class="text-xs text-zinc-500">IO name<input x-model="cardForm.io_name" class="mt-1 w-full rounded-md border border-zinc-300 px-2 py-2 text-sm" placeholder="A01"></label>
+                    <label class="text-xs text-zinc-500">IO name<input x-bind:value="`A${String(nextSlot() + 1).padStart(2, '0')}`" readonly class="mt-1 w-full rounded-md border border-zinc-200 bg-zinc-50 px-2 py-2 text-sm text-zinc-600" title="Auto-generated from position"></label>
                     <label class="text-xs text-zinc-500">Card type<input x-model="cardForm.card_type" class="mt-1 w-full rounded-md border border-zinc-300 px-2 py-2 text-sm" placeholder="750-430"></label>
                     <label class="text-xs text-zinc-500">Slot<input x-model.number="cardForm.slot" type="number" class="mt-1 w-full rounded-md border border-zinc-300 px-2 py-2 text-sm"></label>
                     <label class="text-xs text-zinc-500">Channels<input x-model.number="cardForm.channel_count" type="number" class="mt-1 w-full rounded-md border border-zinc-300 px-2 py-2 text-sm"></label>
                     <label class="text-xs text-zinc-500">Type<select x-model="cardForm.signal_type" class="mt-1 w-full rounded-md border border-zinc-300 bg-white px-2 py-2 text-sm"><template x-for="type in signalTypes"><option x-bind:value="type" x-text="type"></option></template></select></label>
                     <label x-show="cardForm.signal_type === 'AI' || cardForm.signal_type === 'AO'" class="text-xs text-zinc-500">Analog range<select x-model="cardForm.analog_signal_type" class="mt-1 w-full rounded-md border border-zinc-300 bg-white px-2 py-2 text-sm"><template x-for="type in analogTypes"><option x-bind:value="type" x-text="type || 'n/a'"></option></template></select></label>
-                    <label class="text-xs text-zinc-500">PLC name<input x-model="cardForm.plc_name" class="mt-1 w-full rounded-md border border-zinc-300 px-2 py-2 text-sm" placeholder="PLC1"></label>
-                    <label class="text-xs text-zinc-500">Location<input x-model="cardForm.plc_location" class="mt-1 w-full rounded-md border border-zinc-300 px-2 py-2 text-sm" placeholder="n/a"></label>
+                      <label class="text-xs text-zinc-500">PLC name<input x-model="cardForm.plc_name" class="mt-1 w-full rounded-md border border-zinc-300 px-2 py-2 text-sm" placeholder="PLC1"></label>
+                      <label class="text-xs text-zinc-500">Location<input x-model="cardForm.plc_location" class="mt-1 w-full rounded-md border border-zinc-300 px-2 py-2 text-sm" placeholder="n/a"></label>
+                      <label class="text-xs text-zinc-500">Manual input base<input x-model="cardForm.manual_input_address_base" class="mt-1 w-full rounded-md border border-zinc-300 px-2 py-2 text-sm" placeholder="%IW13 or %IX34.0"></label>
+                      <label class="text-xs text-zinc-500">Manual output base<input x-model="cardForm.manual_output_address_base" class="mt-1 w-full rounded-md border border-zinc-300 px-2 py-2 text-sm" placeholder="%QW13 or %QX24.0"></label>
+                      <label class="text-xs text-zinc-500">Input bytes<input x-model.number="cardForm.process_input_bytes" type="number" min="0" class="mt-1 w-full rounded-md border border-zinc-300 px-2 py-2 text-sm"></label>
+                      <label class="text-xs text-zinc-500">Output bytes<input x-model.number="cardForm.process_output_bytes" type="number" min="0" class="mt-1 w-full rounded-md border border-zinc-300 px-2 py-2 text-sm"></label>
+                      <label class="text-xs text-zinc-500">Input data offset<input x-model.number="cardForm.data_input_offset_bytes" type="number" min="0" class="mt-1 w-full rounded-md border border-zinc-300 px-2 py-2 text-sm"></label>
+                      <label class="text-xs text-zinc-500">Output data offset<input x-model.number="cardForm.data_output_offset_bytes" type="number" min="0" class="mt-1 w-full rounded-md border border-zinc-300 px-2 py-2 text-sm"></label>
                   </div>
                   <button type="button" x-on:click="addCard()" class="mt-3 rounded-md bg-zinc-900 px-3 py-2 text-sm text-white">Add custom module</button>
                 </div>
@@ -471,22 +588,49 @@
             <!-- Middle: PLC/coupler graphic + Configured PLC + IO -->
             <section class="overflow-hidden rounded-md border border-zinc-200 bg-white">
               <div class="p-4">
+                <div class="mb-4 grid gap-3 rounded-md border border-zinc-200 bg-zinc-50 p-3 md:grid-cols-2">
+                  <label class="text-xs text-zinc-500">Input process start byte
+                    <input x-bind:value="currentProject ? currentProject.input_process_start_byte : 0" x-on:blur="saveProjectSetting('input_process_start_byte', $event.target.value)" type="number" min="0" class="mt-1 w-full rounded-md border border-zinc-300 px-2 py-2 text-sm">
+                  </label>
+                  <label class="text-xs text-zinc-500">Output process start byte
+                    <input x-bind:value="currentProject ? currentProject.output_process_start_byte : 0" x-on:blur="saveProjectSetting('output_process_start_byte', $event.target.value)" type="number" min="0" class="mt-1 w-full rounded-md border border-zinc-300 px-2 py-2 text-sm">
+                  </label>
+                  <label class="flex items-center gap-2 text-xs text-zinc-600">
+                    <input type="checkbox" x-bind:checked="currentProject && currentProject.align_input_word_boundary" x-on:change="saveProjectSetting('align_input_word_boundary', $event.target.checked)" class="h-4 w-4 rounded border-zinc-300">
+                    Align AI on word boundary
+                  </label>
+                  <label class="flex items-center gap-2 text-xs text-zinc-600">
+                    <input type="checkbox" x-bind:checked="currentProject && currentProject.align_output_word_boundary" x-on:change="saveProjectSetting('align_output_word_boundary', $event.target.checked)" class="h-4 w-4 rounded border-zinc-300">
+                    Align AO on word boundary
+                  </label>
+                </div>
                 <label class="block text-sm">PLC / coupler
                   <select x-model="selectedPlc" class="mt-1 w-full rounded-md border border-zinc-300 bg-white px-2 py-2 text-sm">
                     <template x-for="plc in plcModels" x-bind:key="plc"><option x-bind:value="plc" x-text="plc"></option></template>
                   </select>
                 </label>
-                <div class="rack-strip mt-3">
-                  <div class="rack-base">
-                    <div class="font-semibold" x-text="selectedPlc"></div>
-                    <div class="mt-1 text-zinc-500">PFC / Coupler</div>
-                  </div>
-                  <template x-for="card in hardwareCards" x-bind:key="card.id">
-                    <button type="button" class="io-module text-left" x-on:click="selectCard(card)" x-bind:class="[cardColor(card), selectedCardId === card.id ? 'ring-2 ring-zinc-900 dark:ring-zinc-100' : '']">
-                      <div><div class="font-semibold" x-text="cardTitle(card)"></div><div x-text="card.card_type"></div></div>
-                      <div x-bind:class="cardUtilizationColor(card)" x-text="cardUtilizationText(card) + ' ch'"></div>
-                    </button>
-                  </template>
+                  <div class="rack-strip mt-3" x-on:dragend="clearRackDrag()">
+                    <div class="rack-base">
+                      <div class="font-semibold" x-text="selectedPlc"></div>
+                      <div class="mt-1 text-zinc-500">PFC / Coupler</div>
+                    </div>
+                    <template x-for="card in orderedCards()" x-bind:key="card.id">
+                      <button
+                        type="button"
+                        class="io-module text-left"
+                        draggable="true"
+                        x-on:click="selectCard(card)"
+                        x-on:dragstart="startRackDrag(card, $event)"
+                        x-on:dragover="overRackCard(card, $event)"
+                        x-on:drop="dropRackCard(card, $event)"
+                        x-bind:aria-grabbed="draggedCardId === card.id"
+                        x-bind:data-testid="`rack-card-${card.id}`"
+                        x-bind:class="[cardColor(card), selectedCardId === card.id ? 'ring-2 ring-zinc-900 dark:ring-zinc-100' : '', dragOverCardId === card.id && draggedCardId !== card.id ? 'io-module-drop-target' : '']"
+                      >
+                        <div><div class="font-semibold" x-text="cardTitle(card)"></div><div x-text="card.card_type"></div></div>
+                        <div x-bind:class="cardUtilizationColor(card)" x-text="cardUtilizationText(card) + ' ch'"></div>
+                      </button>
+                    </template>
                   <div class="io-module"><div class="font-semibold">750-600</div><div>End</div></div>
                 </div>
               </div>
@@ -495,8 +639,8 @@
                 <label class="flex items-center gap-2 text-xs text-zinc-500">PLC name
                   <input x-model="cardForm.plc_name" class="rounded-md border border-zinc-300 px-2 py-1 text-sm w-28" placeholder="PLC1">
                 </label>
-                <label class="flex items-center gap-2 text-xs text-zinc-500">IO name
-                  <input x-model="cardForm.io_name" class="rounded-md border border-zinc-300 px-2 py-1 text-sm w-24" placeholder="R0S0">
+                <label class="flex items-center gap-2 text-xs text-zinc-500">Next IO
+                  <input x-bind:value="`A${String(nextSlot() + 1).padStart(2, '0')}`" readonly class="rounded-md border border-zinc-200 bg-zinc-50 px-2 py-1 text-sm text-zinc-600 w-24" title="Auto-generated from position">
                 </label>
                 <label class="flex items-center gap-2 text-xs text-zinc-500">Location
                   <input x-model="cardForm.plc_location" class="rounded-md border border-zinc-300 px-2 py-1 text-sm w-28" placeholder="n/a">
@@ -511,7 +655,7 @@
                     <template x-for="card in hardwareCards" x-bind:key="card.id">
                       <tr x-on:click="selectCard(card)" x-bind:class="selectedCardId === card.id ? 'row-selected' : ''" class="cursor-pointer hover:bg-zinc-50">
                         <td class="px-3 py-2"><input type="number" x-bind:value="card.slot" x-on:click.stop x-on:blur="saveCardField(card, 'slot', $event.target.value)" class="w-14 rounded-md border border-zinc-300 px-2 py-1"></td>
-                        <td class="px-3 py-2"><input x-bind:value="card.io_name" x-on:click.stop x-on:blur="saveCardField(card, 'io_name', $event.target.value)" class="w-20 rounded-md border border-zinc-300 px-2 py-1"></td>
+                        <td class="px-3 py-2 font-medium text-zinc-700" x-text="card.io_name"></td>
                         <td class="px-3 py-2"><input x-bind:value="card.plc_name" x-on:click.stop x-on:blur="saveCardField(card, 'plc_name', $event.target.value)" class="w-24 rounded-md border border-zinc-300 px-2 py-1"></td>
                         <td class="px-3 py-2"><input x-bind:value="card.plc_location" x-on:click.stop x-on:blur="saveCardField(card, 'plc_location', $event.target.value)" class="w-24 rounded-md border border-zinc-300 px-2 py-1"></td>
                         <td class="px-3 py-2 font-medium" x-text="card.card_type"></td>
@@ -540,17 +684,23 @@
                     <button type="button" x-on:click="removeCard(selectedCard())" class="rounded-md px-2 py-1 text-xs text-red-700 hover:bg-red-50">Delete IO</button>
                   </div>
                   <div class="grid gap-2 md:grid-cols-2">
-                    <label class="text-xs text-zinc-500">IO name<input x-bind:value="selectedCard().io_name" x-on:blur="saveCardField(selectedCard(), 'io_name', $event.target.value)" class="mt-1 w-full rounded-md border border-zinc-300 px-2 py-2 text-sm"></label>
+                    <label class="text-xs text-zinc-500">IO name<input x-bind:value="selectedCard().io_name" readonly class="mt-1 w-full rounded-md border border-zinc-200 bg-zinc-50 px-2 py-2 text-sm text-zinc-600" title="Auto-generated from position"></label>
                     <label class="text-xs text-zinc-500">Card type<input x-bind:value="selectedCard().card_type" x-on:blur="saveCardField(selectedCard(), 'card_type', $event.target.value)" class="mt-1 w-full rounded-md border border-zinc-300 px-2 py-2 text-sm"></label>
                     <label class="text-xs text-zinc-500">Slot<input type="number" x-bind:value="selectedCard().slot" x-on:blur="saveCardField(selectedCard(), 'slot', $event.target.value)" class="mt-1 w-full rounded-md border border-zinc-300 px-2 py-2 text-sm"></label>
-                    <label class="text-xs text-zinc-500">Channels<input type="number" x-bind:value="selectedCard().channel_count" x-on:blur="saveCardField(selectedCard(), 'channel_count', $event.target.value)" class="mt-1 w-full rounded-md border border-zinc-300 px-2 py-2 text-sm"></label>
-                    <label class="text-xs text-zinc-500">Type<select x-bind:value="selectedCard().signal_type" x-on:change="saveCardField(selectedCard(), 'signal_type', $event.target.value)" class="mt-1 w-full rounded-md border border-zinc-300 bg-white px-2 py-2 text-sm"><template x-for="type in signalTypes"><option x-bind:value="type" x-text="type"></option></template></select></label>
-                    <label x-show="isAnalogCard(selectedCard())" class="text-xs text-zinc-500">Analog range<select x-bind:value="selectedCard().analog_signal_type" x-on:change="saveCardField(selectedCard(), 'analog_signal_type', $event.target.value)" class="mt-1 w-full rounded-md border border-zinc-300 bg-white px-2 py-2 text-sm"><template x-for="type in analogTypes"><option x-bind:value="type" x-text="type || 'n/a'"></option></template></select></label>
+                     <label class="text-xs text-zinc-500">Channels<input type="number" x-bind:value="selectedCard().channel_count" x-on:blur="saveCardField(selectedCard(), 'channel_count', $event.target.value)" class="mt-1 w-full rounded-md border border-zinc-300 px-2 py-2 text-sm"></label>
+                     <label class="text-xs text-zinc-500">Type<select x-bind:value="selectedCard().signal_type" x-on:change="saveCardField(selectedCard(), 'signal_type', $event.target.value)" class="mt-1 w-full rounded-md border border-zinc-300 bg-white px-2 py-2 text-sm"><template x-for="type in signalTypes"><option x-bind:value="type" x-text="type"></option></template></select></label>
+                     <label x-show="isAnalogCard(selectedCard())" class="text-xs text-zinc-500">Analog range<select x-bind:value="selectedCard().analog_signal_type" x-on:change="saveCardField(selectedCard(), 'analog_signal_type', $event.target.value)" class="mt-1 w-full rounded-md border border-zinc-300 bg-white px-2 py-2 text-sm"><template x-for="type in analogTypes"><option x-bind:value="type" x-text="type || 'n/a'"></option></template></select></label>
+                     <label class="text-xs text-zinc-500">Manual input base<input x-bind:value="selectedCard().manual_input_address_base" x-on:blur="saveCardField(selectedCard(), 'manual_input_address_base', $event.target.value)" class="mt-1 w-full rounded-md border border-zinc-300 px-2 py-2 text-sm" placeholder="%IW13 or %IX34.0"></label>
+                     <label class="text-xs text-zinc-500">Manual output base<input x-bind:value="selectedCard().manual_output_address_base" x-on:blur="saveCardField(selectedCard(), 'manual_output_address_base', $event.target.value)" class="mt-1 w-full rounded-md border border-zinc-300 px-2 py-2 text-sm" placeholder="%QW13 or %QX24.0"></label>
+                     <label class="text-xs text-zinc-500">Input bytes<input type="number" min="0" x-bind:value="selectedCard().process_input_bytes" x-on:blur="saveCardField(selectedCard(), 'process_input_bytes', $event.target.value)" class="mt-1 w-full rounded-md border border-zinc-300 px-2 py-2 text-sm"></label>
+                     <label class="text-xs text-zinc-500">Output bytes<input type="number" min="0" x-bind:value="selectedCard().process_output_bytes" x-on:blur="saveCardField(selectedCard(), 'process_output_bytes', $event.target.value)" class="mt-1 w-full rounded-md border border-zinc-300 px-2 py-2 text-sm"></label>
+                     <label class="text-xs text-zinc-500">Input data offset<input type="number" min="0" x-bind:value="selectedCard().data_input_offset_bytes" x-on:blur="saveCardField(selectedCard(), 'data_input_offset_bytes', $event.target.value)" class="mt-1 w-full rounded-md border border-zinc-300 px-2 py-2 text-sm"></label>
+                     <label class="text-xs text-zinc-500">Output data offset<input type="number" min="0" x-bind:value="selectedCard().data_output_offset_bytes" x-on:blur="saveCardField(selectedCard(), 'data_output_offset_bytes', $event.target.value)" class="mt-1 w-full rounded-md border border-zinc-300 px-2 py-2 text-sm"></label>
                     <label class="text-xs text-zinc-500 md:col-span-2">Change to WAGO module<select x-on:change="applyDefinitionToSelected($event.target.value); $event.target.value = ''" class="mt-1 w-full rounded-md border border-zinc-300 bg-white px-2 py-2 text-sm"><option value="">Keep current module</option><template x-for="definition in filteredLibrary()" x-bind:key="libraryKey(definition)"><option x-bind:value="libraryKey(definition)" x-text="`${definition.card_type} - ${definition.description}`"></option></template></select></label>
                   </div>
                   <div class="mt-4 grid gap-2">
                     <template x-for="channel in channels(selectedCard())" x-bind:key="channel">
-                      <label class="rounded-md border border-zinc-200 p-2 text-sm" x-bind:class="assignmentFor(selectedCard(), channel) ? 'bg-zinc-50' : ''">
+                      <label class="rounded-md border border-zinc-200 p-2 text-sm" x-bind:class="assignmentFor(selectedCard(), channel) ? 'bg-zinc-50' : ''" x-bind:data-testid="`channel-card-${selectedCard().id}-${channel}`">
                         <span class="mb-1 flex items-center justify-between text-xs text-zinc-500">
                           <span x-text="'Ch ' + channel"></span>
                           <span x-text="channelAddress(selectedCard(), channel)"></span>
@@ -559,7 +709,16 @@
                           <option value="">- unassigned -</option>
                           <template x-for="signal in compatibleSignals(selectedCard())" x-bind:key="signal.id"><option x-bind:value="signal.id" x-bind:selected="assignmentFor(selectedCard(), channel) && assignmentFor(selectedCard(), channel).signal_id === signal.id" x-text="signal.name"></option></template>
                         </select>
-                        <span class="mt-1 block truncate text-xs text-zinc-500" x-text="assignedSignalFor(selectedCard(), channel) ? assignedSignalFor(selectedCard(), channel).description || assignedSignalFor(selectedCard(), channel).name : 'empty'"></span>
+                        <div x-show="!assignmentFor(selectedCard(), channel)" class="mt-2 flex gap-2">
+                          <input
+                            x-model="createSignalDrafts[signalDraftKey(selectedCard(), channel)]"
+                            x-bind:placeholder="defaultDraftSignalName(selectedCard(), channel)"
+                            x-bind:data-testid="`draft-signal-name-${selectedCard().id}-${channel}`"
+                            class="w-full rounded-md border border-zinc-300 px-2 py-1 text-xs"
+                          >
+                          <button type="button" x-on:click="createAndAssign(selectedCard(), channel)" x-bind:data-testid="`create-signal-${selectedCard().id}-${channel}`" class="rounded-md border border-zinc-200 px-2 py-1 text-xs text-zinc-700 hover:bg-zinc-50">+ Signal</button>
+                        </div>
+                        <span class="mt-1 block truncate text-xs text-zinc-500" x-bind:data-testid="`assigned-signal-${selectedCard().id}-${channel}`" x-text="assignedSignalFor(selectedCard(), channel) ? assignedSignalFor(selectedCard(), channel).description || assignedSignalFor(selectedCard(), channel).name : 'empty'"></span>
                       </label>
                     </template>
                   </div>
@@ -665,6 +824,96 @@
       </section>
     </main>
 
+    <div x-show="hasBlockingLoad()" class="fixed inset-0 z-50 flex items-center justify-center bg-zinc-950/25 p-6">
+      <div class="rounded-md bg-white px-4 py-3 text-sm text-zinc-700 shadow-lg">
+        <span class="inline-flex items-center gap-2"><span class="spinner"></span> Working...</span>
+      </div>
+    </div>
+
+    <div x-show="promptModal.open" class="fixed inset-0 z-40 flex items-center justify-center bg-zinc-950/30 p-6" x-on:keydown.escape.window="closePromptModal()" x-on:click.self="closePromptModal()">
+      <div class="w-full max-w-md rounded-md bg-white p-4 shadow-lg" x-on:click.stop x-on:keydown.tab="trapFocus($event, $el)" role="dialog" aria-modal="true" aria-labelledby="prompt-modal-title">
+        <div class="mb-3 flex items-center justify-between">
+          <h2 id="prompt-modal-title" class="text-sm font-semibold" x-text="promptModal.title"></h2>
+          <button type="button" x-on:click="closePromptModal()" class="text-sm text-zinc-500" aria-label="Close prompt">Close</button>
+        </div>
+        <p x-show="promptModal.message" class="mb-3 text-sm text-zinc-600" x-text="promptModal.message"></p>
+        <input data-prompt-input x-model="promptModal.value" x-on:keydown.enter.prevent="submitPromptModal()" class="w-full rounded-md border border-zinc-300 px-3 py-2 text-sm">
+        <p x-show="promptModal.error" class="mt-2 text-xs text-red-600" x-text="promptModal.error"></p>
+        <div class="mt-4 flex justify-end gap-2">
+          <button type="button" x-on:click="closePromptModal()" class="rounded-md border border-zinc-200 px-3 py-2 text-sm">Cancel</button>
+          <button type="button" x-on:click="submitPromptModal()" x-bind:disabled="saveStatus === 'Saving'" class="rounded-md bg-zinc-900 px-3 py-2 text-sm text-white disabled:opacity-60" x-text="promptModal.confirmLabel"></button>
+        </div>
+      </div>
+    </div>
+
+    <div x-show="confirmModal.open" class="fixed inset-0 z-40 flex items-center justify-center bg-zinc-950/30 p-6" x-on:keydown.escape.window="closeConfirmModal()" x-on:click.self="closeConfirmModal()">
+      <div class="w-full max-w-md rounded-md bg-white p-4 shadow-lg" x-on:click.stop x-on:keydown.tab="trapFocus($event, $el)" role="dialog" aria-modal="true" aria-labelledby="confirm-modal-title">
+        <div class="mb-3 flex items-center justify-between">
+          <h2 id="confirm-modal-title" class="text-sm font-semibold" x-text="confirmModal.title"></h2>
+          <button type="button" x-on:click="closeConfirmModal()" class="text-sm text-zinc-500" aria-label="Close confirmation">Close</button>
+        </div>
+        <p class="text-sm text-zinc-600" x-text="confirmModal.message"></p>
+        <div class="mt-4 flex justify-end gap-2">
+          <button type="button" x-on:click="closeConfirmModal()" class="rounded-md border border-zinc-200 px-3 py-2 text-sm">Cancel</button>
+          <button type="button" x-on:click="submitConfirmModal()" x-bind:disabled="saveStatus === 'Saving'" x-bind:class="confirmModal.danger ? 'bg-red-700' : 'bg-zinc-900'" class="rounded-md px-3 py-2 text-sm text-white disabled:opacity-60" x-text="confirmModal.confirmLabel"></button>
+        </div>
+      </div>
+    </div>
+
+    <div x-show="showHistoryPanel" class="fixed inset-0 z-40 flex justify-end bg-zinc-950/30" x-on:keydown.escape.window="closeProjectHistory()" x-on:click.self="closeProjectHistory()">
+      <aside class="flex h-full w-full max-w-xl flex-col border-l border-zinc-200 bg-white shadow-xl" x-on:click.stop>
+        <div class="flex items-center justify-between border-b border-zinc-200 px-5 py-4">
+          <div>
+            <h2 class="text-sm font-semibold">Project history</h2>
+            <p class="text-xs text-zinc-500" x-text="currentProject ? currentProject.name : ''"></p>
+          </div>
+          <button type="button" x-on:click="closeProjectHistory()" class="rounded-md border border-zinc-200 px-3 py-1.5 text-sm text-zinc-700 hover:bg-zinc-50">Close</button>
+        </div>
+        <div class="min-h-0 flex-1 overflow-y-auto px-5 py-4">
+          <template x-if="projectHistory.length === 0">
+            <div class="rounded-md border border-zinc-200 bg-zinc-50 px-4 py-6 text-sm text-zinc-500">No tracked changes yet.</div>
+          </template>
+          <div class="space-y-3">
+            <template x-for="entry in projectHistory" x-bind:key="entry.id">
+              <article class="rounded-md border border-zinc-200 bg-white p-4">
+                <div class="flex items-start justify-between gap-3">
+                  <div>
+                    <div class="text-sm font-medium text-zinc-900">
+                      <span x-text="historyActionLabel(entry)"></span>
+                      <span x-text="historyEntityLabel(entry)"></span>
+                    </div>
+                    <div class="mt-1 text-xs text-zinc-500">
+                      <span x-text="entry.entity_type"></span>
+                      <span>&middot;</span>
+                      <span x-text="historyTimestamp(entry)"></span>
+                      <span>&middot;</span>
+                      <span x-text="entry.user"></span>
+                    </div>
+                  </div>
+                  <span class="rounded-full bg-zinc-100 px-2 py-1 text-[10px] font-medium uppercase tracking-wide text-zinc-600" x-text="entry.action"></span>
+                </div>
+                <div x-show="historyChangedFields(entry).length > 0" class="mt-3 flex flex-wrap gap-2">
+                  <template x-for="field in historyChangedFields(entry)" x-bind:key="field">
+                    <span class="rounded-full border border-sky-200 bg-sky-50 px-2 py-1 text-[11px] text-sky-800" x-text="field"></span>
+                  </template>
+                </div>
+                <div class="mt-3 grid gap-3 md:grid-cols-2">
+                  <div x-show="entry.before_json">
+                    <div class="mb-1 text-[11px] font-medium uppercase tracking-wide text-zinc-500">Before</div>
+                    <pre class="max-h-40 overflow-auto rounded-md bg-zinc-50 p-3 text-[11px] text-zinc-700" x-text="JSON.stringify(entry.before_json, null, 2)"></pre>
+                  </div>
+                  <div x-show="entry.after_json">
+                    <div class="mb-1 text-[11px] font-medium uppercase tracking-wide text-zinc-500">After</div>
+                    <pre class="max-h-40 overflow-auto rounded-md bg-zinc-50 p-3 text-[11px] text-zinc-700" x-text="JSON.stringify(entry.after_json, null, 2)"></pre>
+                  </div>
+                </div>
+              </article>
+            </template>
+          </div>
+        </div>
+      </aside>
+    </div>
+
     <!-- Toast notifications -->
     <div class="fixed bottom-4 right-4 z-50 flex flex-col gap-2" aria-live="polite">
       <template x-for="toast in toasts" :key="toast.id">
@@ -684,4 +933,3 @@
   </div>
 </body>
 </html>
-

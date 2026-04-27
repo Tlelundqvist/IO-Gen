@@ -1,7 +1,7 @@
 from typing import Annotated, Optional
 
 from fastapi import APIRouter, Depends, HTTPException
-from pydantic import BaseModel, field_validator
+from pydantic import BaseModel, Field, field_validator
 from sqlmodel import Session, select
 
 from plc_tool.backend.database import get_session
@@ -13,9 +13,9 @@ SessionDep = Annotated[Session, Depends(get_session)]
 
 
 class ModuleCreate(BaseModel):
-    name: str
-    description: str = ""
-    category: str = ""
+    name: str = Field(max_length=128)
+    description: str = Field(default="", max_length=512)
+    category: str = Field(default="", max_length=128)
 
     @field_validator("name")
     @classmethod
@@ -26,9 +26,9 @@ class ModuleCreate(BaseModel):
 
 
 class ModuleUpdate(BaseModel):
-    name: Optional[str] = None
-    description: Optional[str] = None
-    category: Optional[str] = None
+    name: Optional[str] = Field(default=None, max_length=128)
+    description: Optional[str] = Field(default=None, max_length=512)
+    category: Optional[str] = Field(default=None, max_length=128)
 
     @field_validator("name")
     @classmethod
@@ -39,24 +39,24 @@ class ModuleUpdate(BaseModel):
 
 
 class SignalTemplateCreate(BaseModel):
-    name_suffix: str
-    plc_data_type: str
-    signal_type: str
-    analog_signal_type: str = ""
-    normal_state: str = ""
-    engineering_unit: str = ""
-    notes: str = ""
+    name_suffix: str = Field(max_length=128)
+    plc_data_type: str = Field(max_length=64)
+    signal_type: str = Field(max_length=32)
+    analog_signal_type: str = Field(default="", max_length=64)
+    normal_state: str = Field(default="", max_length=16)
+    engineering_unit: str = Field(default="", max_length=64)
+    notes: str = Field(default="", max_length=2000)
     sort_order: int = 0
 
 
 class SignalTemplateUpdate(BaseModel):
-    name_suffix: Optional[str] = None
-    plc_data_type: Optional[str] = None
-    signal_type: Optional[str] = None
-    analog_signal_type: Optional[str] = None
-    normal_state: Optional[str] = None
-    engineering_unit: Optional[str] = None
-    notes: Optional[str] = None
+    name_suffix: Optional[str] = Field(default=None, max_length=128)
+    plc_data_type: Optional[str] = Field(default=None, max_length=64)
+    signal_type: Optional[str] = Field(default=None, max_length=32)
+    analog_signal_type: Optional[str] = Field(default=None, max_length=64)
+    normal_state: Optional[str] = Field(default=None, max_length=16)
+    engineering_unit: Optional[str] = Field(default=None, max_length=64)
+    notes: Optional[str] = Field(default=None, max_length=2000)
     sort_order: Optional[int] = None
 
 
@@ -88,13 +88,13 @@ class ModuleDetail(ModuleOut):
 
 class InstantiateBody(BaseModel):
     gvl_block_id: int
-    prefix: str
+    prefix: str = Field(max_length=128)
 
 
 class FromGVLBody(BaseModel):
     gvl_block_id: int
     signal_ids: list[int]
-    module_name: str
+    module_name: str = Field(max_length=128)
 
     @field_validator("module_name")
     @classmethod

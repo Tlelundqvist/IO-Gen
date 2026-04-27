@@ -108,3 +108,61 @@ def test_export_codesys_xml_404_unknown_block(client_session):
 
     response = client.get("/api/gvl/9999/codesys-xml")
     assert response.status_code == 404
+
+
+def test_export_codesys_xml_escapes_block_name_and_sanitizes_filename(client_session):
+    client, session = client_session
+    project = Project(name="P1")
+    session.add(project)
+    session.commit()
+    session.refresh(project)
+    block = GVLBlock(project_id=project.id, name='GVL & <Main>\r\n"Quoted"', gvl_type="IO")
+    session.add(block)
+    session.commit()
+    session.refresh(block)
+
+    response = client.get(f"/api/gvl/{block.id}/codesys-xml")
+
+    assert response.status_code == 200
+    assert "<Name>GVL &amp; &lt;Main&gt;\r\n\"Quoted\"</Name>" in response.text
+    header = response.headers["content-disposition"]
+    assert "\r" not in header
+    assert "\n" not in header
+    assert "filename*=UTF-8''GVL%20%26%20%3CMain%3E%20%22Quoted%22.xml" in header
+    assert "filename=\"GVL_Main_Quoted.xml\"" in header
+
+
+def test_generate_gvl_uses_manual_card_base_addresses(client_session):
+    client, session = client_session
+    project = Project(name="P1")
+    session.add(project)
+    session.commit()
+    session.refresh(project)
+    block = GVLBlock(project_id=project.id, name="GVL_IO", gvl_type="IO")
+    session.add(block)
+    session.commit()
+    session.refresh(block)
+    signal = Signal(gvl_block_id=block.id, name="AI_Manual", plc_data_type="INT", signal_type="AI")
+    session.add(signal)
+    session.commit()
+    session.refresh(signal)
+
+    from plc_tool.backend.db_models import ChannelAssignment, HardwareCard
+
+    card = HardwareCard(
+        gvl_block_id=block.id,
+        card_type="750-455",
+        channel_count=4,
+        signal_type="AI",
+        manual_input_address_base="%IW13",
+    )
+    session.add(card)
+    session.commit()
+    session.refresh(card)
+    session.add(ChannelAssignment(card_id=card.id, channel_index=1, signal_id=signal.id))
+    session.commit()
+
+    response = client.post(f"/api/generate/gvl/{block.id}")
+
+    assert response.status_code == 200
+    assert "AI_Manual AT %IW14 : INT;" in response.json()["code"]

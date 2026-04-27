@@ -102,9 +102,9 @@ def infer_category(row: dict[str, Any]) -> SignalCategory:
         return SignalCategory.PHYSICAL
     if category in {"VIRTUAL"}:
         return SignalCategory.VIRTUAL
-    if "%IX" in address or "%I" in address and "." in address:
+    if "%IX" in address or (("%I" in address) and ("." in address)):
         return SignalCategory.DI
-    if "%QX" in address or "%Q" in address and "." in address:
+    if "%QX" in address or (("%Q" in address) and ("." in address)):
         return SignalCategory.DO
     if address.startswith("%I"):
         return SignalCategory.AI

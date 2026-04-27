@@ -2,7 +2,12 @@ __pycache__/
 *.py[cod]
 .pytest_cache/
 .venv/
+node_modules/
 *.egg-info/
 dist/
 build/
 .env
+/25424-852-61 Internal IO-list.xlsx
+/Blad 1.csv
+/plc_tool/plc_tool.db
+*.OBSOLETE.py

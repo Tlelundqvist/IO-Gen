@@ -7,7 +7,9 @@ from openpyxl import Workbook
 from sqlmodel import Session, select
 
 from plc_tool.backend.database import get_session
-from plc_tool.backend.db_models import GVLBlock, Project, Signal
+from plc_tool.backend.domain_helpers import blocks_for_project, get_block_or_404, get_project_or_404, signals_for_block, signals_for_project
+from plc_tool.backend.utils.http import content_disposition_attachment
+from plc_tool.backend.utils.csv import csv_escape
 
 router = APIRouter()
 
@@ -16,10 +18,8 @@ SessionDep = Annotated[Session, Depends(get_session)]
 
 @router.get("/projects/{project_id}/io-test")
 def io_test_report(project_id: int, session: SessionDep) -> Response:
-    project = session.get(Project, project_id)
-    if not project:
-        raise HTTPException(status_code=404, detail="Project not found")
-    blocks = session.exec(select(GVLBlock).where(GVLBlock.project_id == project_id)).all()
+    project = get_project_or_404(project_id, session)
+    blocks = blocks_for_project(project_id, session)
     workbook = Workbook()
     first = True
     for block in blocks:
@@ -30,11 +30,7 @@ def io_test_report(project_id: int, session: SessionDep) -> Response:
         else:
             sheet = workbook.create_sheet(title=block.name[:31])
         sheet.append(["Tag", "Signal Type", "PLC Type", "Address", "Description"])
-        signals = session.exec(
-            select(Signal)
-            .where(Signal.gvl_block_id == block.id)
-            .order_by(Signal.sort_order, Signal.id)
-        ).all()
+        signals = signals_for_block(block.id, session)
         for s in signals:
             sheet.append([s.name, s.signal_type, s.plc_data_type, s.address, s.description])
     if first:
@@ -45,47 +41,41 @@ def io_test_report(project_id: int, session: SessionDep) -> Response:
     return Response(
         content=buffer.getvalue(),
         media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+        headers={"Content-Disposition": content_disposition_attachment(filename)},
     )
 
 
 @router.get("/projects/{project_id}/export-csv")
-def export_csv(project_id: int, session: SessionDep) -> Response:
-    project = session.get(Project, project_id)
-    if not project:
-        raise HTTPException(status_code=404, detail="Project not found")
-    blocks_list = session.exec(select(GVLBlock).where(GVLBlock.project_id == project_id)).all()
+def export_csv(project_id: int, session: SessionDep, delimiter: str = ";") -> Response:
+    project = get_project_or_404(project_id, session)
+    if delimiter not in {";", ",", "\t"}:
+        raise HTTPException(status_code=422, detail="delimiter must be one of ';', ',' or tab")
+    blocks_list = blocks_for_project(project_id, session)
     block_names = {b.id: b.name for b in blocks_list}
-    signals = _signals_for_project(project_id, session)
-    lines = ["GVL;Name;SignalType;DataType;Address;Description;System;EngineeringUnit"]
+    signals = signals_for_project(project_id, session)
+    lines = [delimiter.join(["GVL", "Name", "SignalType", "DataType", "Address", "Description", "System", "EngineeringUnit"])]
     for s in signals:
-        lines.append(";".join([
-            _csv_escape(block_names.get(s.gvl_block_id, "")),
-            _csv_escape(s.name),
-            _csv_escape(s.signal_type),
-            _csv_escape(s.plc_data_type),
-            _csv_escape(s.address),
-            _csv_escape(s.description),
-            _csv_escape(s.system),
-            _csv_escape(s.engineering_unit),
+        lines.append(delimiter.join([
+            csv_escape(block_names.get(s.gvl_block_id, ""), delimiter),
+            csv_escape(s.name, delimiter),
+            csv_escape(s.signal_type, delimiter),
+            csv_escape(s.plc_data_type, delimiter),
+            csv_escape(s.address, delimiter),
+            csv_escape(s.description, delimiter),
+            csv_escape(s.system, delimiter),
+            csv_escape(s.engineering_unit, delimiter),
         ]))
     return Response(
         content="\n".join(lines),
         media_type="text/csv; charset=utf-8",
-        headers={"Content-Disposition": f'attachment; filename="{project.name}_signals.csv"'},
+        headers={"Content-Disposition": content_disposition_attachment(f"{project.name}_signals.csv")},
     )
 
 
 @router.get("/gvl/{gvl_block_id}/io-test")
 def gvl_io_test_report(gvl_block_id: int, session: SessionDep) -> Response:
-    block = session.get(GVLBlock, gvl_block_id)
-    if not block:
-        raise HTTPException(status_code=404, detail="GVL block not found")
-    signals = session.exec(
-        select(Signal)
-        .where(Signal.gvl_block_id == gvl_block_id)
-        .order_by(Signal.sort_order, Signal.id)
-    ).all()
+    block = get_block_or_404(gvl_block_id, session)
+    signals = signals_for_block(gvl_block_id, session)
     workbook = Workbook()
     sheet = workbook.active
     sheet.title = "IO Test"
@@ -98,25 +88,5 @@ def gvl_io_test_report(gvl_block_id: int, session: SessionDep) -> Response:
     return Response(
         content=buffer.getvalue(),
         media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+        headers={"Content-Disposition": content_disposition_attachment(filename)},
     )
-
-
-def _signals_for_project(project_id: int, session: Session) -> list[Signal]:
-    blocks = session.exec(select(GVLBlock).where(GVLBlock.project_id == project_id)).all()
-    block_ids = [b.id for b in blocks if b.id is not None]
-    if not block_ids:
-        return []
-    return session.exec(
-        select(Signal)
-        .where(Signal.gvl_block_id.in_(block_ids))  # type: ignore[attr-defined]
-        .order_by(Signal.gvl_block_id, Signal.sort_order, Signal.id)
-    ).all()
-
-
-def _csv_escape(value: str | None) -> str:
-    if not value:
-        return ""
-    if any(c in value for c in [";", '"', "\n", "\r"]):
-        return '"' + value.replace('"', '""') + '"'
-    return value

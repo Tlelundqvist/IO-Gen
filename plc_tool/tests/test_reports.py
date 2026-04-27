@@ -88,3 +88,30 @@ def test_project_csv_404_unknown_project(client_session):
     client, _ = client_session
     response = client.get("/api/reports/projects/9999/export-csv")
     assert response.status_code == 404
+
+
+def test_project_csv_sanitizes_content_disposition_filename(client_session):
+    client, session = client_session
+    project = _seed(session)
+    project.name = 'Åä "Line\r\nBreak"'
+    session.add(project)
+    session.commit()
+
+    response = client.get(f"/api/reports/projects/{project.id}/export-csv")
+
+    header = response.headers["content-disposition"]
+    assert "\r" not in header
+    assert "\n" not in header
+    assert "filename*=UTF-8''" in header
+    assert "filename=\"Aa_Line_Break_signals.csv\"" in header
+
+
+def test_project_csv_supports_comma_delimiter(client_session):
+    client, session = client_session
+    project = _seed(session)
+
+    response = client.get(f"/api/reports/projects/{project.id}/export-csv?delimiter=%2C")
+
+    assert response.status_code == 200
+    assert response.text.splitlines()[0] == "GVL,Name,SignalType,DataType,Address,Description,System,EngineeringUnit"
+    assert ",DI_Start,DI,BOOL," in response.text

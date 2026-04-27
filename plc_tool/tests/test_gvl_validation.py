@@ -143,3 +143,14 @@ def test_valid_identifier_accepted(client_session):
             "name": valid, "plc_data_type": "BOOL", "signal_type": "DI"
         })
         assert response.status_code == 201, f"Expected 201 for '{valid}', got {response.status_code}"
+
+
+def test_overlong_signal_name_rejected(client_session):
+    client, session = client_session
+    block = _seed_block(session)
+
+    response = client.post(f"/api/gvl/gvl/{block.id}/signals", json={
+        "name": "D" * 129, "plc_data_type": "BOOL", "signal_type": "DI"
+    })
+
+    assert response.status_code == 422

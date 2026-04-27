@@ -168,3 +168,28 @@ def test_delete_project_cascades(client_session):
     # Block no longer exists — list_signals returns 404
     r = client.get(f"/api/gvl/gvl/{block_id}/signals")
     assert r.status_code == 404
+
+
+def test_project_history_tracks_signal_update(client_session):
+    client, _ = client_session
+
+    project_id = _create_project(client, "HistoryProject")
+    block_id = _create_block(client, project_id, "GVL_IO", "IO")
+    signal_id = _create_signal(client, block_id, "DI_Start")
+
+    updated = client.put(
+        f"/api/gvl/signals/{signal_id}",
+        json={"description": "Updated from history test"},
+    )
+    assert updated.status_code == 200
+
+    history = client.get(f"/api/projects/{project_id}/history")
+
+    assert history.status_code == 200
+    entries = history.json()
+    assert len(entries) >= 2
+    assert entries[0]["entity_type"] == "signal"
+    assert entries[0]["action"] == "update"
+    assert entries[0]["entity_id"] == signal_id
+    assert entries[0]["before_json"]["description"] == ""
+    assert entries[0]["after_json"]["description"] == "Updated from history test"

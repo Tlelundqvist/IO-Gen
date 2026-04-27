@@ -100,3 +100,17 @@ def test_import_csv_handles_bom(client_session):
     )
     assert response.status_code == 201
     assert response.json()[0]["name"] == "DI_ValveOpen"
+
+
+def test_import_csv_detects_comma_delimiter(client_session):
+    client, session = client_session
+    block = _seed_block(session)
+    csv_comma = "Name,SignalType,DataType,Description\nDI_PumpRun,DI,BOOL,Run command\n"
+
+    response = client.post(
+        f"/api/gvl/gvl/{block.id}/signals/import-csv",
+        files={"file": ("signals.csv", io.BytesIO(csv_comma.encode()), "text/csv")},
+    )
+
+    assert response.status_code == 201
+    assert response.json()[0]["name"] == "DI_PumpRun"

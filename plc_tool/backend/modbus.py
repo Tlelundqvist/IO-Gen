@@ -59,8 +59,9 @@ def infer_register_type(signal_type: str) -> RegisterType:
 def auto_assign_addresses(
     signals: list[Signal],
     start_address: int = 1,
-    existing: list[ExistingMapping] = [],
+    existing: list[ExistingMapping] | None = None,
 ) -> list[ModbusMapping]:
+    existing = existing or []
     occupied = _occupied_addresses(existing)
     next_address = {register_type: start_address for register_type in RegisterType}
     mappings: list[ModbusMapping] = []

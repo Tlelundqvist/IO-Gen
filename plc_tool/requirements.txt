@@ -1,7 +1,7 @@
-fastapi
-uvicorn[standard]
-sqlmodel
-openpyxl
-jinja2
-httpx
-python-multipart
+fastapi==0.136.0
+uvicorn[standard]==0.44.0
+sqlmodel==0.0.38
+openpyxl==3.1.5
+jinja2==3.1.6
+httpx==0.28.1
+python-multipart==0.0.26
